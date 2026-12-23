@@ -59,6 +59,20 @@ window.toast = t => { $('.toast')?.remove(); const e = document.createElement('d
 /* one dialog reused for every form; returns it once it is open */
 window.sheet = (title, body, width) => { let d = $('#sheet'); if (!d) { d = document.createElement('dialog'); d.id = 'sheet'; document.body.append(d) } if (d.open) d.close(); d.style.setProperty('--dw', width || '640px'); d.innerHTML = `<div class="sheet"><div class="bd"><div class="hd"><h2>${esc(title)}</h2><button class="x" data-close aria-label="Close">${ICON.x}</button></div>${body}</div></div>`; d.showModal(); return d };
 $('#credits').onclick = async () => { if (!window.PHOTOS) await new Promise(r => { const s = document.createElement('script'); s.src = 'photos.js'; s.onload = r; document.body.append(s) }); const seen = new Set(); sheet('Photo credits', `<p>Gun and console photos come from Wikimedia Commons. They were cropped and resized, and cropped versions of Share Alike photos keep the same licence.</p><ul style="font-size:15px;line-height:1.75">${Object.values(PHOTOS).filter(p => !seen.has(p.t) && seen.add(p.t)).map(p => `<li><a target="_blank" rel="noopener" style="color:var(--sea)" href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(p.t.replace(/ /g, '_'))}">${esc(p.t.replace(/\.\w+$/, ''))}</a> ${p.a ? 'by ' + esc(p.a) + ', ' : ''}${esc(p.l)}</li>`).join('')}</ul>`, '760px') };
+/* rows that run off the side have no scroll bar: grab them with the mouse, or swipe on a touch screen */
+{
+const ROWS = '.strip,.yrs,.tabs,.shots,.brk,.jump'; let g = null, slid = false, glide = 0;
+const edge = r => { const max = r.scrollWidth - r.clientWidth; r.style.setProperty('--fl', r.scrollLeft > 4 ? '44px' : '0px'); r.style.setProperty('--fr', r.scrollLeft < max - 4 ? '44px' : '0px'); r.classList.toggle('slides', max > 4) };
+window.edges = () => $$(ROWS).forEach(edge);
+document.addEventListener('scroll', e => { if (e.target.matches?.(ROWS)) edge(e.target) }, true); addEventListener('resize', edges); addEventListener('load', edges);
+new MutationObserver(() => { clearTimeout(edges.t); edges.t = setTimeout(edges, 60) }).observe(document.body, {childList: true, subtree: true});
+document.addEventListener('pointerdown', e => { slid = false; cancelAnimationFrame(glide); if (e.pointerType !== 'mouse' || e.button) return; const r = e.target.closest?.(ROWS); if (r && r.scrollWidth > r.clientWidth + 4) g = {r, x: e.clientX, s: r.scrollLeft, lx: e.clientX, t: e.timeStamp, v: 0} });
+addEventListener('pointermove', e => { if (!g) return; const dx = e.clientX - g.x; if (!slid && Math.abs(dx) > 6) { slid = true; g.r.classList.add('grab') } if (!slid) return; g.r.scrollLeft = g.s - dx; g.v = g.v * .6 - (e.clientX - g.lx) / Math.max(1, e.timeStamp - g.t) * .4; g.lx = e.clientX; g.t = e.timeStamp });
+const drop = e => { if (!g) return; const {r, t} = g; let v = slid && e.timeStamp - t < 90 ? Math.max(-2.6, Math.min(2.6, g.v)) : 0, last = performance.now(); g = null; const f = n => { const dt = Math.min(40, n - last); last = n; r.scrollLeft += v * dt; v *= Math.exp(-dt * .0042); if (Math.abs(v) > .03) glide = requestAnimationFrame(f); else r.classList.remove('grab') }; if (Math.abs(v) > .03) glide = requestAnimationFrame(f); else r.classList.remove('grab') };
+addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+document.addEventListener('dragstart', e => { if (e.target.closest?.(ROWS)) e.preventDefault() });
+document.addEventListener('click', e => { if (slid) { slid = false; if (e.target.closest?.(ROWS)) { e.preventDefault(); e.stopPropagation() } } }, true);
+}
 /* a picture that fails to load gives way to whatever is behind it */
 document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden' }, true);
 }

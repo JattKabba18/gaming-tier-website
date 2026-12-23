@@ -48,10 +48,58 @@ if (!calm && matchMedia('(pointer:fine)').matches) $('.hero').addEventListener('
 { const g = byId.gta.by; $('#duel').innerHTML = '<h2>Which is the better GTA?</h2>' + card(g['grand-theft-auto-vi'], 'data-first="0"') + card(g['gta-san-andreas'], 'data-first="1"') + '<span class="vs" aria-hidden="true">VS</span>' }
 library().then(L => {
   const now = Date.now() / 1000, put = (id, G) => { if (G.length > 4) { $(id + ' .strip').innerHTML = G.map(gameCard).join(''); $(id).hidden = false } };
-  put('#fresh', L.games.filter(g => g.t && g.t <= now && g.t > now - 200 * 864e2 && g.v + g.h > 8).sort((a, b) => b.v + b.h - a.v - a.h).slice(0, 20));
+  const fresh = L.games.filter(g => g.t && g.t <= now && g.t > now - 200 * 864e2 && g.v + g.h > 8).sort((a, b) => (b.s === 'grand-theft-auto-vi') - (a.s === 'grand-theft-auto-vi') || b.v + b.h - a.v - a.h).slice(0, 20);
+  if (fresh.length > 4) { $('#fresh').hidden = false; reel(fresh) }
   put('#soon', L.games.filter(g => g.t > now).sort((a, b) => b.h - a.h).slice(0, 20));
   $('#libn').textContent = `Browse all ${L.games.length.toLocaleString()} games`;
 }).catch(() => {});
+
+/* ---------- the endless row of new games: one card in focus in the middle, everything drifting slowly to the left ---------- */
+function reel(G) {
+  const el = $('#reel'), SPEED = 26, ARROW = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  let W, step, n, cards, pos = 0, vel = 0, to = null, drag = null, over = false, seen = false, play = !calm, last = 0, raf = 0, moved = false, rest = 0;
+  const wrap = (v, m) => ((v % m) + m) % m;
+  function build() {
+    const side = Math.min(el.clientWidth, 1760), at = step ? pos / step : 0;
+    W = Math.max(168, Math.min(290, side * .19)); step = W * .76 + Math.max(12, W * .09);
+    const times = Math.max(1, Math.ceil((innerWidth + step * 3) / (G.length * step)));
+    if (n !== G.length * times) { n = G.length * times; el.innerHTML = Array.from({length: times}, (_, t) => G.map(g => t ? gameCard(g).replace('<a ', '<a aria-hidden="true" tabindex="-1" ') : gameCard(g)).join('')).join(''); cards = [...el.children]; cards.forEach(c => $('img', c).loading = 'eager') }
+    el.style.setProperty('--w', W + 'px'); pos = at * step; place(); el.style.height = Math.max(...cards.map(c => c.offsetHeight)) + 14 + 'px';
+  }
+  function place() {
+    const L = n * step, mid = el.clientWidth / 2, lim = mid + W;
+    cards.forEach((c, i) => {
+      const d = wrap(i * step - pos + L / 2, L) - L / 2, off = Math.abs(d) > lim; c.style.visibility = off ? 'hidden' : ''; if (off) return;
+      const k = Math.max(-1, Math.min(1, d / step)), f = 1 - Math.abs(k), e = f * f * (3 - 2 * f);
+      c.style.transform = `translate3d(${mid - W / 2 + d + k * W * .12}px,0,0) scale(${.76 + .24 * e})`; c.style.opacity = .5 + .5 * e; c.style.zIndex = e > .5 ? 2 : 1; c.classList.toggle('mid', e > .5);
+    });
+  }
+  function tick(t) {
+    const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
+    if (!drag) {
+      if (to !== null) { const r = to - pos; pos += r * Math.min(1, dt * 7); if (Math.abs(r) < .4) { pos = to; to = null } }
+      else if (Math.abs(vel) > 14) { pos += vel * dt; vel *= Math.exp(-dt * 3.2) }
+      else { vel = 0; if (play && !over && t > rest) { const f = Math.abs(wrap(pos / step + .5, 1) - .5) * 2; pos += SPEED * (.4 + 1.3 * f) * dt /* lingers on each card as it reaches the middle */ } }
+    }
+    place(); raf = seen ? requestAnimationFrame(tick) : 0;
+  }
+  const go = i => { vel = 0; to = i * step; rest = performance.now() + 3200 }, near = () => Math.round((to ?? pos) / step);
+  const btn = () => { $('#rplay').innerHTML = play ? '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7ZM13 5h4v14h-4Z"/></svg>' : '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l11 7-11 7Z"/></svg>'; $('#rplay').setAttribute('aria-label', play ? 'Stop the row from moving' : 'Let the row move') };
+  $('#rprev').innerHTML = ARROW('M15 5l-7 7 7 7'); $('#rnext').innerHTML = ARROW('M9 5l7 7-7 7'); btn();
+  $('#rprev').onclick = () => go(near() - 1); $('#rnext').onclick = () => go(near() + 1); $('#rplay').onclick = () => { play = !play; to = null; vel = 0; btn() };
+  /* grab and drag; a flick keeps gliding */
+  el.addEventListener('pointerdown', e => { if (e.button) return; drag = {id: e.pointerId, x: e.clientX, p: pos, t: e.timeStamp, lx: e.clientX}; moved = false; vel = 0; to = null });
+  addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x; if (!moved && Math.abs(dx) > 6) { moved = true; el.classList.add('grab') } if (!moved) return; pos = drag.p - dx; const dt = Math.max(1, e.timeStamp - drag.t); vel = vel * .6 - (e.clientX - drag.lx) / dt * 1000 * .4; drag.t = e.timeStamp; drag.lx = e.clientX });
+  const drop = e => { if (!drag || e.pointerId !== drag.id) return; if (!moved || e.timeStamp - drag.t > 90) vel = 0; vel = Math.max(-2600, Math.min(2600, vel)); drag = null; if (moved) rest = performance.now() + 1500; el.classList.remove('grab') };
+  addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+  el.addEventListener('dragstart', e => e.preventDefault()); el.addEventListener('click', e => { if (moved) { e.preventDefault(); moved = false } }, true);
+  el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') over = true }); el.addEventListener('pointerleave', () => over = false);
+  el.addEventListener('focusin', e => { const i = cards.indexOf(e.target); over = true; if (i >= 0 && e.target.matches(':focus-visible')) { const L = n * step, d = wrap(i * step - pos + L / 2, L) - L / 2; vel = 0; to = pos + d } }); el.addEventListener('focusout', () => over = false);
+  el.addEventListener('scroll', () => { el.scrollLeft = 0 });
+  el.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); go(near() + (e.key === 'ArrowRight' ? 1 : -1)) } });
+  build(); new ResizeObserver(() => { if (el.clientWidth) build() }).observe(el.parentElement); document.fonts?.ready.then(() => el.clientWidth && build());
+  new IntersectionObserver(E => { seen = E[E.length - 1].isIntersecting; if (seen && !raf) { last = performance.now(); raf = requestAnimationFrame(tick) } }).observe(el);
+}
 
 let year = YEARS[0];
 function showYear() {
