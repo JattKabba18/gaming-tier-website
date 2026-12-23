@@ -25,6 +25,19 @@ jobs:
           mkdir _site
           cp -r index.html icon.svg ./*.js fonts photos _site/
           if [ -f CNAME ]; then cp CNAME _site/; fi
+      - name: Which keys are set (yes or no only)
+        run: |
+          echo "IGDB_CLIENT_ID: secret ${{ secrets.IGDB_CLIENT_ID != '' }}, variable ${{ vars.IGDB_CLIENT_ID != '' }}"
+          echo "IGDB_CLIENT_SECRET: secret ${{ secrets.IGDB_CLIENT_SECRET != '' }}, variable ${{ vars.IGDB_CLIENT_SECRET != '' }}"
+          echo "CLIENT_ID: secret ${{ secrets.CLIENT_ID != '' }}, variable ${{ vars.CLIENT_ID != '' }}"
+          echo "CLIENT_SECRET: secret ${{ secrets.CLIENT_SECRET != '' }}, variable ${{ vars.CLIENT_SECRET != '' }}"
+          echo "IGDB_ID: secret ${{ secrets.IGDB_ID != '' }}, variable ${{ vars.IGDB_ID != '' }}"
+          echo "IGDB_SECRET: secret ${{ secrets.IGDB_SECRET != '' }}, variable ${{ vars.IGDB_SECRET != '' }}"
+          echo "TWITCH_CLIENT_ID: secret ${{ secrets.TWITCH_CLIENT_ID != '' }}, variable ${{ vars.TWITCH_CLIENT_ID != '' }}"
+          echo "TWITCH_CLIENT_SECRET: secret ${{ secrets.TWITCH_CLIENT_SECRET != '' }}, variable ${{ vars.TWITCH_CLIENT_SECRET != '' }}"
+          echo "IGDB_CLIENTID: secret ${{ secrets.IGDB_CLIENTID != '' }}, variable ${{ vars.IGDB_CLIENTID != '' }}"
+          echo "IGDB_CLIENTSECRET: secret ${{ secrets.IGDB_CLIENTSECRET != '' }}, variable ${{ vars.IGDB_CLIENTSECRET != '' }}"
+          echo "IGDB_CLIENT: secret ${{ secrets.IGDB_CLIENT != '' }}, variable ${{ vars.IGDB_CLIENT != '' }}"
       - name: Look up covers on IGDB
         env:
           IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
