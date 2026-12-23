@@ -31,3 +31,11 @@
 #body{margin-top:22px}.bar2{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:18px}.gc .st{color:var(--gold);font-weight:600}
 @media(max-width:620px){.id .row{margin-left:0}}
 .gc .pic .art{position:absolute;inset:0}.gc .pic .art img{object-fit:contain}.gc .pic .art.tall .fg{object-fit:cover;padding:0}
+
+/* your rating, above the buttons on a game page */
+.rateme{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:16px;min-height:44px}.rateme .say{font-weight:600;font-size:17px;font-variant-numeric:tabular-nums}.rateme .say b{color:var(--gold)}
+.stars{--v:0;display:flex;border:0;padding:0;margin:0 0 0 -5px;min-width:0}.st{position:relative;display:flex;width:44px;height:44px;padding:5px;transition:transform .15s}.st svg{width:100%;height:100%;fill:rgba(247,237,221,.16);stroke:rgba(247,237,221,.5);stroke-width:1.3;stroke-linejoin:round}
+.st .on{position:absolute;inset:5px;width:34px;height:34px;fill:var(--gold);stroke:var(--gold);clip-path:inset(-2px calc(100% - 100%*clamp(0,(var(--v) - var(--i)*2)/2,1)) -2px -2px)}
+.st label{position:absolute;inset:0 50% 0 0;cursor:pointer}.st label+label{inset:0 0 0 50%}.st input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.st:has(:focus-visible){outline:3px solid var(--gold);outline-offset:-1px;border-radius:12px}@media(hover:hover){.st:hover{transform:scale(1.12)}}
+@media(max-width:620px){.st{width:50px;height:50px}.st .on{width:40px;height:40px}}
