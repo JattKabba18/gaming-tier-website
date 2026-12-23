@@ -4,7 +4,7 @@ on:
     branches: [next]
     paths: ['tools/**', 'data.js', 'keys.js', '.github/workflows/test-data.yml']
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: test-data
   cancel-in-progress: true
@@ -19,8 +19,9 @@ jobs:
           IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID || secrets.IDGB_CLIENT_ID }}
           IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET || secrets.IDGB_CLIENT_SECRET }}
         run: node tools/build.mjs _site
-      - uses: actions/upload-artifact@v4
-        with:
-          name: data
-          path: _site
-          retention-days: 2
+      - name: Leave a small sample on the data-sample branch
+        run: |
+          rm -rf /tmp/s && mkdir -p /tmp/s/data/g && cp _site/covers.js /tmp/s/ && cp _site/data/library.json /tmp/s/data/ && cp _site/data/g/{0,1,2,3,4,5}.json /tmp/s/data/g/
+          for s in $(node -e "const w={};new Function('window',require('fs').readFileSync('util.js','utf8').replace(/window\.\$[^;]*;/g,''))(w);console.log(['grand-theft-auto-vi','elden-ring','call-of-duty-warzone','call-of-duty-modern-warfare-2--1','the-witcher-3-wild-hunt','minecraft','valorant','hollow-knight'].map(s=>w.shard(s)).join(' '))"); do cp _site/data/g/$s.json /tmp/s/data/g/; done
+          cd /tmp/s && git init -q -b data-sample && git add -A && git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm sample
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data-sample

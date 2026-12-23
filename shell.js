@@ -1,0 +1,64 @@
+/* The header, footer, search and small shared pieces on every page. */
+{
+const ICON = window.ICON = {
+down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+seek: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/></svg>',
+x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+burger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+star: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.500l2.900 6.100 6.600.900-4.800 4.600 1.200 6.600L12 17.500l-5.900 3.200 1.200-6.600L2.500 9.500l6.600-.900Z"/></svg>'};
+const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#ecca8a"/><path d="M13 9C9.500 19 13 27.500 20 31.500V41L28 53.500H36L44 41V31.500C51 27.500 54.500 19 51 9C47.500 16.500 43.500 21 37 22.500H27C20.500 21 16.500 16.500 13 9Z" fill="#22303a"/><path d="M22 31.500h3v-3h3v3h3v3h-3v3h-3v-3h-3Z" fill="#ecca8a"/><circle cx="37.500" cy="33" r="1.900" fill="#ecca8a"/><circle cx="41" cy="30" r="1.900" fill="#ecca8a"/></svg>';
+const here = document.body.dataset.page, cur = p => here === p ? ' aria-current="page"' : '';
+const top = document.createElement('div'); top.innerHTML = `<div class="back" aria-hidden="true"><i></i></div>
+<header class="top"><div class="wrap"><div class="bar glass">
+  <a class="brand" href="./" aria-label="GGOAT home">${LOGO}<span>GGOAT</span></a>
+  <nav class="nav" id="nav" aria-label="Main">
+    <a href="games.html"${cur('games')}>All games</a>
+    <div><button aria-expanded="false" data-menu>Browse ${ICON.down}</button><div class="menu" hidden>
+      <a href="games.html?sort=rating">Top rated</a><a href="games.html?sort=new">New releases</a><a href="games.html?show=soon">Coming soon</a><a href="games.html?sort=old">Classics first</a>
+      <strong>By genre</strong>${['Shooter', 'Role-playing', 'Adventure', 'Racing', 'Fighting', 'Sport', 'Platform', 'Strategy', 'Indie', 'Simulator'].map(g => `<a href="games.html?genre=${encodeURIComponent(g)}">${g === 'Sport' ? 'Sports' : g === 'Platform' ? 'Platformers' : g}</a>`).join('')}</div></div>
+    <div><button aria-expanded="false" data-menu>Arenas ${ICON.down}</button><div class="menu" hidden>
+      <a href="./#arenas">Every arena</a><a href="./#years">Game of the year</a><a href="./#arenas-fr">Franchises</a><a href="./#arenas-lo">Maps, guns and gear</a><a href="./#arenas-he">Heroes and villains</a><a href="./#arenas-ge">Genres</a><a href="./#arenas-al">All time</a><a href="./#champions">My champions</a></div></div>
+    <a href="community.html"${cur('community')}>Community</a>
+    <a href="profile.html"${cur('profile')}>My games</a>
+  </nav>
+  <div class="seek" role="search">${ICON.seek}<input id="seek" type="search" placeholder="Search games" autocomplete="off" aria-label="Search games"><div class="hits" id="hits" hidden></div></div>
+  <span id="who"></span>
+  <button class="burger" id="burger" aria-expanded="false" aria-controls="nav" aria-label="Menu">${ICON.burger}</button>
+</div></div></header>`;
+document.body.prepend(...top.childNodes);
+const foot = document.createElement('footer'); foot.innerHTML = `<div class="wrap foot"><a class="brand" href="./">${LOGO}<span style="display:inline">GGOAT</span></a><div>
+<nav aria-label="Footer"><a href="games.html">All games</a><a href="./#arenas">Arenas</a><a href="community.html">Community</a><a href="profile.html">My games</a><button id="credits">Photo credits</button></nav>
+<p>Game details, covers and character pictures come from <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB.com</a>. Game names and artwork belong to their owners.</p>
+<p>GGOAT was created under Riot Games’ “Legal Jibber Jabber” policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.</p></div></div>`;
+document.body.append(foot);
+
+/* menus */
+const shut = but => $$('[data-menu]').forEach(b => { if (b !== but) { b.setAttribute('aria-expanded', false); b.nextElementSibling.hidden = true } });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-menu]'); shut(b);
+  if (b) { const o = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', o); b.nextElementSibling.hidden = !o }
+  if (e.target.closest('#burger')) { const o = $('#nav').classList.toggle('open'); $('#burger').setAttribute('aria-expanded', o) }
+  else if (!e.target.closest('#nav') || e.target.closest('#nav a')) { $('#nav').classList.remove('open'); $('#burger').setAttribute('aria-expanded', false) }
+  if (!e.target.closest('.seek')) $('#hits').hidden = true;
+  if (e.target.closest('[data-close]')) e.target.closest('dialog').close(); else if (e.target.tagName === 'DIALOG') e.target.close();
+});
+addEventListener('keydown', e => { if (e.key === 'Escape') { shut(); $('#nav').classList.remove('open'); $('#hits').hidden = true } });
+
+/* the library, fetched once and only when something needs it */
+let libP; window.library = () => libP ??= fetch('data/library.json').then(r => { if (!r.ok) throw 0; return r.json() }).then(d => {
+  d.games = d.games.map(([s, n, t, c, r, v, g, p, th, h]) => ({s, n, t, c, r, v, g, p, th, h, y: t ? new Date(t * 1000).getUTCFullYear() : 0, k: slug(n).replace(/-/g, ' ')})); d.by = new Map(d.games.map(g => [g.s, g])); return d }).catch(e => { libP = null; throw new Error('The game library didn’t load. Check your connection and reload the page.') });
+window.findGames = (d, q, n = 8) => { const w = slug(q).replace(/-/g, ' '); if (!w) return []; const ws = w.split(' '); return d.games.filter(g => ws.every(x => g.k.includes(x))).map(g => [g, (g.k === w ? 60 : g.k.startsWith(w) ? 24 : (' ' + g.k).includes(' ' + w) ? 12 : 0) + Math.log10(g.v + g.h + 1) * 9]).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]) };
+window.hitRow = (g, tag = 'a') => `<${tag} class="hit" ${tag === 'a' ? `href="${gameUrl(g.s)}"` : `type="button" data-pick-game="${g.s}"`}><img src="${igdb(g.c, 'cover_small')}" alt="" loading="lazy"><span><b>${esc(g.n)}</b><small>${g.y || 'No date yet'}</small></span></${tag}>`;
+let st; const seek = async () => { const q = $('#seek').value.trim(), h = $('#hits'); if (!q) { h.hidden = true; return } try { const L = findGames(await library(), q); h.innerHTML = L.map(g => hitRow(g)).join('') + `<a class="hit" href="games.html?q=${encodeURIComponent(q)}"><b>${L.length ? 'See all results' : 'Nothing found. Search the full library'}</b></a>` } catch (e) { h.innerHTML = `<p class="hit">${e.message}</p>` } h.hidden = false };
+$('#seek').oninput = () => { clearTimeout(st); st = setTimeout(seek, 120) }; $('#seek').onfocus = () => { library().catch(() => {}); if ($('#seek').value) seek() };
+$('#seek').onkeydown = e => { if (e.key === 'Enter' && e.target.value.trim()) location.href = 'games.html?q=' + encodeURIComponent(e.target.value.trim()); if (e.key === 'ArrowDown') { e.preventDefault(); $('#hits a')?.focus() } };
+
+window.score = r => r ? `<span class="sc" title="IGDB score out of 100">${ICON.star}${r}</span>` : '';
+window.gameCard = g => `<a class="gc" href="${gameUrl(g.s)}"><span class="pic"><img src="${igdb(g.c)}" alt="${esc(g.n)} cover" loading="lazy" width="264" height="352"></span><span><b>${esc(g.n)}</b><span class="by"><span>${g.y || 'No date yet'}</span>${score(g.r)}</span></span></a>`;
+window.toast = t => { $('.toast')?.remove(); const e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); e.textContent = t; document.body.append(e); setTimeout(() => e.remove(), 3600) };
+/* one dialog reused for every form; returns it once it is open */
+window.sheet = (title, body, width) => { let d = $('#sheet'); if (!d) { d = document.createElement('dialog'); d.id = 'sheet'; document.body.append(d) } if (d.open) d.close(); d.style.setProperty('--dw', width || '640px'); d.innerHTML = `<div class="sheet"><div class="bd"><div class="hd"><h2>${esc(title)}</h2><button class="x" data-close aria-label="Close">${ICON.x}</button></div>${body}</div></div>`; d.showModal(); return d };
+$('#credits').onclick = async () => { if (!window.PHOTOS) await new Promise(r => { const s = document.createElement('script'); s.src = 'photos.js'; s.onload = r; document.body.append(s) }); const seen = new Set(); sheet('Photo credits', `<p>Gun and console photos come from Wikimedia Commons. They were cropped and resized, and cropped versions of Share Alike photos keep the same licence.</p><ul style="font-size:15px;line-height:1.75">${Object.values(PHOTOS).filter(p => !seen.has(p.t) && seen.add(p.t)).map(p => `<li><a target="_blank" rel="noopener" style="color:var(--sea)" href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(p.t.replace(/ /g, '_'))}">${esc(p.t.replace(/\.\w+$/, ''))}</a> ${p.a ? 'by ' + esc(p.a) + ', ' : ''}${esc(p.l)}</li>`).join('')}</ul>`, '760px') };
+/* a picture that fails to load gives way to whatever is behind it */
+document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden' }, true);
+}

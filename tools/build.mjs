@@ -15,7 +15,7 @@ const summary = t => { console.log(t); if (process.env.GITHUB_STEP_SUMMARY) fs.a
 if (!ID || !SECRET) { summary('No IGDB keys yet, so the site is published without covers or the game library. See README.md, parts 1 and 2.'); process.exit(0) }
 
 const box = {window: {}}; vm.createContext(box);
-for (const f of ['data.js', 'keys.js', 'photos.js']) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), box);
+for (const f of ['util.js', 'data.js', 'keys.js', 'photos.js']) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), box);
 const {LIBRARY, ARENAS, GUNS, PHOTOS, slug, keyOf, shard} = box.window;
 const fixes = JSON.parse(fs.readFileSync(path.join(root, 'tools/fixes.json'), 'utf8'));
 
