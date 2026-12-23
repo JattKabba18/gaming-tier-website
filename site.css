@@ -56,13 +56,13 @@ input::placeholder,textarea::placeholder{color:#b9b5b0}.seek input:focus,.field:
 /* pictures: the whole picture always shows, and text never sits on it */
 .art{position:relative;display:block;overflow:hidden;background:var(--deep);isolation:isolate}
 .art>svg{position:absolute;inset:0;width:100%;height:100%}
-.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.art img{max-width:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .art .bg{object-fit:cover;inset:-14%;width:128%;height:128%;filter:blur(24px) saturate(1.1) brightness(.62)}
 .art .fg{padding:14px;filter:drop-shadow(0 12px 22px rgba(6,10,16,.5))}
 .art.wide .fg{object-fit:cover;padding:0;filter:none}
 .art.cut{background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--l) 88%,#fff),color-mix(in srgb,var(--m) 78%,var(--l)))}.art.cut .fg{mix-blend-mode:multiply;filter:none;padding:22px}.art.clear .fg{mix-blend-mode:normal}
 .art.face{background:radial-gradient(circle at 50% 34%,color-mix(in srgb,var(--m) 75%,#fff),color-mix(in srgb,var(--m) 60%,#1b2530))}.art.face .fg{padding:8px 8px 0;object-position:50% 100%}
-.art .badge{inset:auto 14px 14px auto;width:clamp(56px,20%,118px);height:auto;aspect-ratio:3/4;object-fit:cover;border-radius:9px;border:2px solid var(--ink);box-shadow:0 10px 24px rgba(6,10,16,.5)}
+.art .badge{padding:0;inset:auto 14px 14px auto;width:clamp(56px,20%,118px);height:auto;aspect-ratio:3/4;object-fit:cover;border-radius:9px;border:2px solid var(--ink);box-shadow:0 10px 24px rgba(6,10,16,.5)}
 
 /* game cards */
 .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(138px,11.4vw,190px),1fr));gap:22px clamp(12px,1.3vw,20px)}

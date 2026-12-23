@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>All games | GGOAT</title>
+<meta name="description" content="Browse thousands of games by genre, platform, year and score.">
+<meta property="og:title" content="All games | GGOAT">
+<meta property="og:description" content="Browse thousands of games by genre, platform, year and score.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#1a2b33">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://images.igdb.com">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="pages.css">
+</head>
+<body data-page="games">
+<main class="wrap page">
+  <div class="head"><h1 id="gt">All games</h1><p class="soft" id="gn" role="status">Loading the library</p></div>
+  <form class="filters glass" id="ff">
+    <label class="f wide">Search<input class="field" id="fq" type="search" placeholder="Name of a game" autocomplete="off"></label>
+    <label class="f">Genre<select class="field" id="fgenre"></select></label>
+    <label class="f">Platform<select class="field" id="fplat"></select></label>
+    <label class="f">Theme<select class="field" id="ftheme"></select></label>
+    <label class="f">Released<select class="field" id="fyear"></select></label>
+    <label class="f">Score<select class="field" id="fscore"><option value="">Any score</option><option value="90">90 and up</option><option value="80">80 and up</option><option value="70">70 and up</option><option value="60">60 and up</option></select></label>
+    <label class="f">Sort by<select class="field" id="fsort"><option value="">Most popular</option><option value="rating">Highest rated</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">A to Z</option><option value="za">Z to A</option></select></label>
+    <button type="button" class="btn" id="fclear">Clear filters</button>
+  </form>
+  <button class="btn" id="ftoggle" aria-expanded="false">Filter and sort</button>
+  <div class="shelf" id="list"></div>
+  <nav class="pages" id="pages" aria-label="Pages"></nav>
+</main>
+<script src="util.js"></script>
+<script src="config.js"></script>
+<script src="shell.js"></script>
+<script src="account.js"></script>
+<script src="games.js"></script>
+</body>
+</html>

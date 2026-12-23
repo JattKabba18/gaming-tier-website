@@ -57,7 +57,7 @@ for (const [id, group, q, sub, , list] of ARENAS) for (const e of list.split('|'
   if (id === 'consoles') continue;
   const inName = /\((GTA [IV]+|San Andreas)\)/.exec(n)?.[1] || (/^(San Fierro|Las Venturas)$/.test(n) ? 'San Andreas' : /^Vice City \(/.test(n) ? 'Vice City' : '');
   const game = HOME[id] || SAID[inName] || SAID[d] || SAID[i.n] || d, k = 'src_' + slug(game);
-  from.set(key, {k, game}); if (!games.has(k)) games.set(k, {key: k, n: game, year: 0, core: game, names: [...new Set([game, plain(game), game.replace(/'/g, '’')])], sure: false});
+  if (!from.has(key)) from.set(key, {k, game}); if (!games.has(k)) games.set(k, {key: k, n: game, year: 0, core: game, names: [...new Set([game, plain(game), game.replace(/'/g, '’')])], sure: false});
   if (group === 'he' && fixes[key] !== false) people.set(key, {key, n, names: [...new Set([fixes[key] || n, plain(fixes[key] || n), n.replace(/ \(.*\)$/, ''), n.split(',')[0]])], from: [d, sub, game], sure: !!fixes[key]});
 }
 

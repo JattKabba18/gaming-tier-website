@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '23 10 * * 1'   # every Monday, so replaced covers stay current
+    - cron: '23 10 * * 1'   # every Monday, so new games, scores and covers stay current
 permissions:
   contents: read
   pages: write
@@ -15,6 +15,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -23,13 +24,14 @@ jobs:
       - name: Collect the site files
         run: |
           mkdir _site
-          cp -r index.html icon.svg ./*.js fonts photos _site/
+          cp -r ./*.html ./*.css ./*.js icon.svg fonts photos vendor _site/
           if [ -f CNAME ]; then cp CNAME _site/; fi
-      - name: Look up covers on IGDB
+      - name: Build the game library
         env:
+          # both spellings of the secret names work
           IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID || secrets.IDGB_CLIENT_ID }}
           IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET || secrets.IDGB_CLIENT_SECRET }}
-        run: node tools/covers.mjs _site/covers.js
+        run: node tools/build.mjs _site
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
