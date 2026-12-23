@@ -98,7 +98,7 @@ function reel(G) {
   el.addEventListener('scroll', () => { el.scrollLeft = 0 });
   el.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); go(near() + (e.key === 'ArrowRight' ? 1 : -1)) } });
   build(); new ResizeObserver(() => { if (el.clientWidth) build() }).observe(el.parentElement); document.fonts?.ready.then(() => el.clientWidth && build());
-  new IntersectionObserver(E => { seen = E[E.length - 1].isIntersecting; if (seen && !raf) { last = performance.now(); raf = requestAnimationFrame(tick) } }).observe(el);
+  new IntersectionObserver(E => { seen = E[E.length - 1].isIntersecting; if (seen && !raf) { last = performance.now(); if (!pos) rest = last + 3000; raf = requestAnimationFrame(tick) } }).observe(el);
 }
 
 let year = YEARS[0];
