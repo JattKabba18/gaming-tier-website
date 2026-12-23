@@ -1,0 +1,3 @@
+{
+  "_help": "If a cover is missing or wrong, add a line: the key from the publish report, then the game's exact name on igdb.com. Example: \"g_skate\": \"Skate.\"  Use false to show the drawn scenery instead."
+}
