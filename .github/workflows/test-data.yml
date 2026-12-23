@@ -1,0 +1,26 @@
+name: Test the data build
+on:
+  push:
+    branches: [next]
+    paths: ['tools/**', 'data.js', 'keys.js', '.github/workflows/test-data.yml']
+permissions:
+  contents: read
+concurrency:
+  group: test-data
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - run: mkdir _site
+      - env:
+          IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID || secrets.IDGB_CLIENT_ID }}
+          IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET || secrets.IDGB_CLIENT_SECRET }}
+        run: node tools/build.mjs _site
+      - uses: actions/upload-artifact@v4
+        with:
+          name: data
+          path: _site
+          retention-days: 2
