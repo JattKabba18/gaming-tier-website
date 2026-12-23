@@ -77,6 +77,8 @@ const gameQ = (w, id) => {
   const wide = w.core.includes(' ') || w.core.length > 8, any = [...w.names.map(n => `name ~ ${str(n)}`), ...(wide && !w.sure ? [`name ~ *${str(w.core)}*`] : [])];
   return `query games "${id}" { fields name,first_release_date,cover.image_id,total_rating_count; where (${any.join(' | ')}) & cover != null; sort total_rating_count desc; limit 50; };`;
 };
+const loose = {}, near = {};
+const yearOf = c => c.first_release_date ? new Date(c.first_release_date * 1000).getUTCFullYear() : '?';
 const pickGame = (w, L) => {
   const T = w.names.map(norm), core = norm(w.core);
   let best = null, top = 0;
@@ -87,7 +89,9 @@ const pickGame = (w, L) => {
     s += Math.min(28, Math.log10((c.total_rating_count || 0) + 1) * 8);
     if (s > top) { top = s; best = c }
   }
-  return top >= 70 ? best.cover.image_id : null;
+  if (top >= 70) { if (!T.includes(norm(best.name)) || (w.year && yearOf(best) !== w.year)) loose[w.key] = `${w.n} (${w.year || 'any year'}) uses ${best.name} (${yearOf(best)})`; else delete loose[w.key]; return best.cover.image_id }
+  near[w.key] = [...new Set([...(near[w.key] || []), ...L.slice(0, 5).map(c => `${c.name} (${yearOf(c)})`)])].slice(0, 8);
+  return null;
 };
 const personQ = (w, id) => `query characters "${id}" { fields name,mug_shot.image_id,games.name; where (${w.names.map(n => `name ~ ${str(n)}`).join(' | ')}) & mug_shot != null; limit 30; };`;
 /* many characters share a name, so the game has to match too */
@@ -103,5 +107,5 @@ try {
 const faces = await run(C, personQ, pickPerson);
 if (Object.keys(covers).length < G.length * .3) throw new Error(`Only ${Object.keys(covers).length} of ${G.length} covers were found, so something is wrong. The site that is already online stays as it is.`);
 fs.writeFileSync(out, `/* Written by tools/covers.mjs on ${new Date().toISOString().slice(0, 10)}. Data and images: IGDB.com */\nwindow.COVERS = ${JSON.stringify({...covers, ...Object.fromEntries(Object.entries(faces).map(([k, v]) => [k, '@' + v]))})};\n`);
-const miss = (L, F) => L.filter(w => !F[w.key]).map(w => `- \`${w.key}\` ${w.n}`).join('\n') || 'None';
-summary(`## GGOAT pictures\n\nCovers: **${Object.keys(covers).length} of ${G.length}**. Characters: **${Object.keys(faces).length} of ${C.length}**.\n\nAnything missing keeps its drawn scenery. To fix one, add its key to \`tools/fixes.json\`.\n\n<details><summary>Games without a cover</summary>\n\n${miss(G, covers)}\n\n</details>\n\n<details><summary>Characters without a picture</summary>\n\n${miss(C, faces)}\n\n</details>`);
+const miss = (L, F) => L.filter(w => !F[w.key]).map(w => `- \`${w.key}\` ${w.n}${near[w.key]?.length ? ', closest on IGDB: ' + near[w.key].join(', ') : ''}`).join('\n') || 'None';
+summary(`## GGOAT pictures\n\nCovers: **${Object.keys(covers).length} of ${G.length}**. Characters: **${Object.keys(faces).length} of ${C.length}**.\n\nAnything missing keeps its drawn scenery. To fix one, add its key to \`tools/fixes.json\`.\n\n<details><summary>Games without a cover</summary>\n\n${miss(G, covers)}\n\n</details>\n\n<details><summary>Matched under a different name or year, worth a look</summary>\n\n${Object.entries(loose).map(([k, v]) => `- \`${k}\` ${v}`).join('\n') || 'None'}\n\n</details>\n\n<details><summary>Characters without a picture</summary>\n\n${miss(C, faces)}\n\n</details>`);
