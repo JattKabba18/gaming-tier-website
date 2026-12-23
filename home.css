@@ -1,4 +1,4 @@
-.sec{padding-block:0 clamp(48px,5vw,84px)}.sec h2{font-size:clamp(32px,3.8vw,54px)}
+.sec{padding-block:0 clamp(48px,5vw,84px)}.sec .head{align-items:center;margin-bottom:8px}.sec h2{font-size:clamp(32px,3.8vw,54px)}
 .hero{position:relative;min-height:min(940px,100dvh);display:grid;align-items:center;padding:112px 0 80px;isolation:isolate}
 .pano{position:absolute;inset:0;z-index:-1;overflow:hidden;-webkit-mask:linear-gradient(#000 80%,transparent);mask:linear-gradient(#000 80%,transparent)}.pano svg{width:104%;height:104%;margin:-2%}.px{transition:transform .5s ease-out}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:clamp(24px,5vw,90px);align-items:center}
