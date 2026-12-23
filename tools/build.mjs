@@ -50,8 +50,9 @@ const SAID = {'Black Ops': 'Call of Duty: Black Ops', 'Black Ops II': 'Call of D
 'Uncharted': 'Uncharted 4: A Thief\'s End', 'Horizon': 'Horizon Zero Dawn', 'Metroid': 'Metroid Dread', 'Super Mario': 'Super Mario Odyssey', 'The Legend of Zelda': 'The Legend of Zelda: Breath of the Wild', 'Assassin\'s Creed': 'Assassin\'s Creed II', 'Black Flag': 'Assassin\'s Creed IV: Black Flag', 'Hellblade': 'Hellblade: Senua\'s Sacrifice', 'The Witcher': 'The Witcher 3: Wild Hunt', 'God of War': 'God of War', 'Halo': 'Halo: Combat Evolved', 'Metal Gear': 'Metal Gear Solid', 'Mass Effect': 'Mass Effect 2', 'Batman: Arkham': 'Batman: Arkham Asylum', 'Sekiro': 'Sekiro: Shadows Die Twice', 'Mortal Kombat': 'Mortal Kombat 11', 'Mortal Kombat II': 'Mortal Kombat II', 'Shadow of the Erdtree': 'Elden Ring: Shadow of the Erdtree', 'Doom': 'Doom Eternal', 'The Last of Us': 'The Last of Us', 'Half-Life': 'Half-Life 2', 'Resident Evil': 'Resident Evil 4', 'Devil May Cry': 'Devil May Cry 5'};
 const items = [];
 for (const g of LIBRARY) want('g_' + g.k, g.n, g.y);
-for (const [id, group, q, sub, , list] of ARENAS) for (const e of list.split('|')) {
-  const [n, d = sub, s = ''] = e.split(';'), i = {k: slug(n), n, d, s}, key = keyOf({id, group}, i);
+for (const [id, group, q, sub, scenes, list] of ARENAS) for (const [at, e] of list.split('|').entries()) {
+  /* same defaults as arenas.js, or the keys would not match */
+  const [n, d0, s0] = e.split(';'), d = d0 || sub, s = s0 || scenes.split(',')[at % scenes.split(',').length], i = {k: slug(n), n, d, s}, key = keyOf({id, group}, i);
   items.push({id, group, key, n, d});
   if (group === 'fr') { want(key, n, /^\d{4}$/.test(d) ? +d : 0, SERIES[id]); continue }
   if (id === 'consoles') continue;
@@ -130,7 +131,7 @@ await step('League of Legends art', async () => {
 });
 await step('Valorant art', async () => {
   const ok = u => /^https:\/\/media\.valorant-api\.com\/[\w./-]+\.png$/.test(u || '');
-  for (const [id, what, pre, img] of [['val-agents', 'agents?isPlayableCharacter=true', 't:', x => x.fullPortrait || x.bustPortrait || x.displayIcon], ['val-maps', 'maps', 'w:', x => x.splash || x.listViewIcon], ['val-guns', 'weapons', 'x:', x => x.displayIcon]]) {
+  for (const [id, what, pre, img] of [['val-agents', 'agents?isPlayableCharacter=true', 't:', x => x.displayIcon || x.bustPortrait || x.fullPortrait], ['val-maps', 'maps', 'w:', x => x.splash || x.listViewIcon], ['val-guns', 'weapons', 'x:', x => x.displayIcon]]) {
     const D = (await get('https://valorant-api.com/v1/' + what)).data;
     for (const i of items.filter(i => i.id === id)) { const c = D.find(c => norm(c.displayName) === norm(i.n)); if (c && ok(img(c))) riot[i.key] = pre + img(c) }
   }

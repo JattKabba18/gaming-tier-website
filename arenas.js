@@ -14,11 +14,13 @@ for (const a of list) for (const i of a.items) { i.p = keyOf(a, i); i.open = OPE
 const tint = k => { const p = palOf(k, 'x'); return `--l:${p[5]};--m:${p[1]}` };
 const box = (kind, k, html) => `<span class="art ${kind}" style="${tint(k)}">${html}</span>`;
 const IMG = (u, alt, cls = 'fg') => `<img class="${cls}" src="${esc(u)}" alt="${esc(alt)}" decoding="async">`;
+/* as PNG, so cut-out characters keep their see-through background */
+const face = id => igdb(id, '720p').replace('.jpg', '.png');
 function art(i, small) {
   const f = PHOTOS[i.p], c = C[i.p] || '', k = c[0], id = c.slice(2);
   if (f) return f.cut ? box('cut', i.p, IMG(f.f, i.n)) : box('', i.p, IMG(f.f, '', 'bg') + IMG(f.f, i.n));
   if (k === 'c') return box('tall', i.p, IMG(igdb(id), '', 'bg') + IMG(igdb(id, small ? 'cover_big' : 'cover_big_2x'), i.n));
-  if (k === 'm') return box('face', i.p, IMG(igdb(id, '720p'), i.n));
+  if (k === 'm') return box('face', i.p, IMG(face(id), '', 'bg') + IMG(face(id), i.n));
   if (k === 't') return box('face', i.p, IMG(id, i.n));
   if (k === 'w') return box('wide', i.p, IMG(id, i.n));
   if (k === 'x') return box('cut clear', i.p, IMG(id, i.n));
@@ -35,7 +37,7 @@ function faces(a) {
 function cover(a) {
   const L = faces(a); if (!L.length) { const i = a.items.find(i => C[i.p]) || a.items[0]; return art(i, 1) }
   const flat = i => PHOTOS[i.p] || /^[wx]/.test(C[i.p] || ''); if (flat(L[0])) return art(L.find(i => PHOTOS[i.p]?.cut) || L[0], 1);
-  return `<span class="trio">${L.slice(0, 3).map(i => { const c = C[i.p]; return `<img src="${esc(c[0] === 'c' ? igdb(c.slice(2)) : c[0] === 'm' ? igdb(c.slice(2), '720p') : c.slice(2))}" alt="${esc(i.n)}" loading="lazy" ${c[0] === 'c' ? '' : 'class="top"'}>` }).join('')}</span>`;
+  return `<span class="trio">${L.slice(0, 3).map(i => { const c = C[i.p]; return `<img src="${esc(c[0] === 'c' ? igdb(c.slice(2)) : c[0] === 'm' ? face(c.slice(2)) : c.slice(2))}" alt="${esc(i.n)}" loading="lazy" ${c[0] === 'c' ? '' : 'class="top"'}>` }).join('')}</span>`;
 }
 window.ARENA = {list, byId, YEARS, art, cover, own};
 }
