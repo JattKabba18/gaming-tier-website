@@ -1,3 +1,11 @@
 {
-  "_help": "If a cover is missing or wrong, add a line: the key from the publish report, then the game's exact name on igdb.com. Example: \"g_skate\": \"Skate.\"  Use false to show the drawn scenery instead."
+  "_help": "If a cover is missing or wrong, add a line: the key from the publish report, then the game's exact name on igdb.com. Example: \"g_skate\": \"Skate.\"  Use false to show the drawn scenery instead.",
+  "g_rust": "Rust",
+  "g_factorio": "Factorio",
+  "g_valheim": "Valheim",
+  "g_elite-dangerous": "Elite: Dangerous",
+  "halo-gears_halo": "Halo: Combat Evolved",
+  "halo-gears_resistance": "Resistance: Fall of Man",
+  "g_fallout": "Fallout: A Post Nuclear Role Playing Game",
+  "g_rainbow-six-vegas": "Tom Clancy's Rainbow Six: Vegas"
 }
