@@ -2,7 +2,7 @@
 
 Pick the greatest game of all time, two at a time, then browse a library of about 10,000 games with a page for each one, reviews, loadouts and personal game lists.
 
-Live at https://jattkabba18.github.io/gaming-tier-website/
+Live at https://sidhucoding.github.io/gaming-tier-website/
 
 Every change on the `main` branch publishes the site again. It also publishes itself every Monday to pick up new games, scores and covers.
 
@@ -29,7 +29,7 @@ Until you do this, reviews, lists and loadouts work but are saved only in each v
 
 1. Create a free project at https://supabase.com. Save the database password somewhere safe. The site never needs it.
 2. Open **SQL Editor**, paste in everything from `supabase/schema.sql`, and press **Run**.
-3. Open **Authentication > URL Configuration**. Set **Site URL** to `https://jattkabba18.github.io/gaming-tier-website/` and add `https://jattkabba18.github.io/gaming-tier-website/**` under **Redirect URLs**.
+3. Open **Authentication > URL Configuration**. Set **Site URL** to `https://sidhucoding.github.io/gaming-tier-website/` and add `https://sidhucoding.github.io/gaming-tier-website/**` under **Redirect URLs**.
 4. Choose how people log in, under **Authentication > Sign In / Providers**. The site shows a button only for what you turn on.
    - **Twitch:** you can use the Twitch application you already made. Turn on Twitch in Supabase, paste in the Client ID and Client Secret, and copy the **Callback URL** Supabase shows. In the Twitch console, add that address to the application's OAuth Redirect URLs.
    - **Email and password:** Supabase's built-in email only reaches your own team, so other people would never get a confirmation email. Either turn off **Confirm email**, or connect your own email service under **Authentication > Emails**. With it off, people can sign up with an address they don't own, and nobody can reset a forgotten password.
