@@ -139,3 +139,4 @@ select.field option[value="-"]{margin-top:17px;overflow:visible;position:relativ
 @media(pointer:coarse),(max-width:760px){.tags{gap:9px}.tags a{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px}.tvc>a,.sch a,.cal .tx b a,.pl .ln a,.pl .ln button,.facts dd>a,.hd .link{display:inline-flex;align-items:center;min-height:40px}.mt button{min-height:40px}}
 /* a phone held sideways: the header scrolls away instead of covering a quarter of the screen */
 @media(max-height:520px) and (orientation:landscape){header.top{position:relative}html{scroll-padding-top:14px}.arp .sec,.now section{scroll-margin-top:0}}
+.pw{position:relative;display:block}.pw .field{padding-right:52px}.pw button{position:absolute;right:3px;top:3px;width:44px;height:40px;display:grid;place-items:center;border-radius:10px;color:var(--soft)}.pw svg{width:21px}.pw button:hover{color:var(--ink)}.pw [aria-pressed=true]{color:var(--gold)}

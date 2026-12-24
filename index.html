@@ -11,9 +11,9 @@
 <meta name="theme-color" content="#1a2b33">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://images.igdb.com">
-<link rel="stylesheet" href="site.css?v=35">
-<link rel="stylesheet" href="home.css?v=35">
-<link rel="stylesheet" href="quiz.css?v=35">
+<link rel="stylesheet" href="site.css?v=37">
+<link rel="stylesheet" href="home.css?v=37">
+<link rel="stylesheet" href="quiz.css?v=37">
 </head>
 <body data-page="home">
 <main id="home">
@@ -31,6 +31,13 @@
     </div>
   </section>
   <section class="wrap sec" id="fresh" hidden><div class="head"><h2>New releases</h2><a class="btn main" href="games.html?sort=new">All new releases</a></div><div class="reel" id="reel" role="group" aria-label="New games" tabindex="0"></div><div class="reelc"><button class="x" id="rprev" aria-label="Previous game"></button><button class="x" id="rplay"></button><button class="x" id="rnext" aria-label="Next game"></button></div></section>
+  <section class="wrap sec" id="you"><div class="yhead"><h2>Build your player card</h2><p>Every game you finish, score and crown adds to it. Share it, or keep it as proof that you were right.</p></div>
+    <div class="you2"><article class="pcard glass" id="card"></article>
+      <article class="fcard glass"><div class="fv score"><img data-cov="clair-obscur-expedition-33" alt=""><span><b>9</b><i style="--v:90%"></i><small>One of the greats</small></span></div><h3>Score what you play</h3><p>Rate any game out of 10 and say why. Your review shows on its page.</p></article>
+      <article class="fcard glass"><div class="fv pile"><span><img data-cov="cyberpunk-2077" alt=""><b>Playing</b></span><span><img data-cov="the-witcher-3-wild-hunt" alt=""><b>Played</b></span><span><img data-cov="grand-theft-auto-vi" alt=""><b>Wishlist</b></span></div><h3>Know what’s next</h3><p>Keep what you’re playing, what you’ve finished and what you’re waiting for in one place.</p></article>
+      <article class="fcard glass"><div class="fv kit"><span>Muzzle <b>Suppressor</b></span><span>Barrel <b>Long</b></span><span>Optic <b>Red dot</b></span><span>Perk <b>Quick reload</b></span></div><h3>Show off your setup</h3><p>Save the loadout you win with, for any game, and borrow ideas from other players.</p></article>
+      <article class="fcard glass"><div class="fv hrs"><span class="pad"></span><ul><li><img data-cov="counter-strike-2" alt=""><i style="--v:100%"></i><b>412 h</b></li><li><img data-cov="elden-ring" alt=""><i style="--v:46%"></i><b>190 h</b></li><li><img data-cov="stardew-valley" alt=""><i style="--v:24%"></i><b>97 h</b></li></ul></div><h3>Bring your Steam games</h3><p>Connect Steam and your games and hours come with you. <button class="link" data-join="steam">Connect Steam</button></p></article>
+    </div></section>
   <section class="wrap sec" id="years">
     <h2>Pick one game of the year</h2>
     <div class="yrs" id="yrs" role="group" aria-label="Year"></div>
@@ -48,18 +55,20 @@
 <main id="won" hidden></main>
 <dialog id="setup" aria-label="Arena" style="--dw:860px"></dialog>
 <div id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
-<script src="util.js?v=35"></script>
-<script src="config.js?v=35"></script>
-<script src="shell.js?v=35"></script>
-<script src="remind.js?v=35"></script>
-<script src="account.js?v=35"></script>
-<script src="data.js?v=35"></script>
-<script src="keys.js?v=35"></script>
-<script src="covers.js?v=35"></script>
-<script src="photos.js?v=35"></script>
-<script src="pictures.js?v=35"></script>
-<script src="scenes.js?v=35"></script>
-<script src="arenas.js?v=35"></script>
-<script src="app.js?v=35"></script>
+<script src="util.js?v=37"></script>
+<script src="config.js?v=37"></script>
+<script src="shell.js?v=37"></script>
+<script src="remind.js?v=37"></script>
+<script src="account.js?v=37"></script>
+<script src="data.js?v=37"></script>
+<script src="keys.js?v=37"></script>
+<script src="covers.js?v=37"></script>
+<script src="photos.js?v=37"></script>
+<script src="pictures.js?v=37"></script>
+<script src="scenes.js?v=37"></script>
+<script src="arenas.js?v=37"></script>
+<script src="steam.js?v=37"></script>
+<script src="app.js?v=37"></script>
+<script src="you.js?v=37"></script>
 </body>
 </html>

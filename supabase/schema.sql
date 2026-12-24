@@ -143,11 +143,11 @@ end $$;
 create or replace function public.new_player() returns trigger language plpgsql security definer set search_path = '' as $$
 declare base text; pick text; i int := 0;
 begin
-  base := left(regexp_replace(coalesce(new.raw_user_meta_data ->> 'username', new.raw_user_meta_data ->> 'preferred_username', new.raw_user_meta_data ->> 'nickname', ''), '[^A-Za-z0-9_]', '', 'g'), 16);
+  base := left(regexp_replace(coalesce(new.raw_user_meta_data ->> 'username', new.raw_user_meta_data ->> 'preferred_username', new.raw_user_meta_data ->> 'nickname', ''), '[^A-Za-z0-9_]', '', 'g'), 20);
   if char_length(base) < 3 then base := 'player'; end if;
   pick := base;
   while exists (select 1 from public.profiles p where lower(p.username) = lower(pick)) or pick = 'player' loop
-    i := i + 1; pick := base || floor(random() * 9000 + 1000)::int::text; exit when i > 50;
+    i := i + 1; pick := left(base, 16) || floor(random() * 9000 + 1000)::int::text; exit when i > 50;
   end loop;
   insert into public.profiles (id, username) values (new.id, pick);
   return new;
@@ -220,3 +220,31 @@ drop trigger if exists cap on public.feedback_votes;
 create trigger cap before insert on public.feedback_votes for each row execute function public.cap_rows(5000);
 alter table public.reports drop constraint if exists reports_kind_check;
 alter table public.reports add constraint reports_kind_check check (kind in ('review', 'loadout', 'list', 'feedback'));
+
+-- Steam. Filled in only by the "steam" function (supabase/functions/steam), after Steam has confirmed whose account it is.
+-- The owner can hide it from others or remove it, but not change the numbers.
+create table if not exists public.steam (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  steam_id text not null unique check (steam_id ~ '^[0-9]{17}$'),
+  name text not null default '',
+  avatar text not null default '',
+  level int,
+  total int not null default 0,
+  minutes bigint not null default 0,
+  recent int not null default 0,
+  games jsonb not null default '[]' check (jsonb_typeof(games) = 'array'),
+  hidden boolean not null default false,
+  shown boolean not null default true,
+  synced timestamptz not null default now()
+);
+alter table public.steam enable row level security;
+drop policy if exists "read" on public.steam;
+create policy "read" on public.steam for select using (shown or user_id = (select auth.uid()));
+drop policy if exists "show" on public.steam;
+create policy "show" on public.steam for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+drop policy if exists "drop" on public.steam;
+create policy "drop" on public.steam for delete to authenticated using (user_id = (select auth.uid()));
+revoke all on public.steam from anon, authenticated;
+grant select on public.steam to anon, authenticated;
+grant update (shown), delete on public.steam to authenticated;
+grant select, insert, update, delete on public.steam to service_role;

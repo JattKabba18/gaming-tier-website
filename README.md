@@ -23,18 +23,19 @@ Saved under **Settings > Secrets and variables > Actions**. They fill the librar
 
 After each publish, open the run in the **Actions** tab to see how many games and covers were found.
 
-## 3. Turn on accounts
+## 3. Accounts
 
-Until you do this, reviews, lists and loadouts work but are saved only in each visitor's own browser.
+Accounts run on the Supabase project `ggoat` (free plan, Canada). `supabase/schema.sql` is already installed, and its address and public key are in `config.js`. Never put a key that starts with `sb_secret_` in this repository.
 
-1. Create a free project at https://supabase.com. Save the database password somewhere safe. The site never needs it.
-2. Open **SQL Editor**, paste in everything from `supabase/schema.sql`, and press **Run**.
-3. Open **Authentication > URL Configuration**. Set **Site URL** to `https://sidhucoding.github.io/gaming-tier-website/` and add `https://sidhucoding.github.io/gaming-tier-website/**` under **Redirect URLs**.
-4. Choose how people log in, under **Authentication > Sign In / Providers**. The site shows a button only for what you turn on.
-   - **Twitch:** you can use the Twitch application you already made. Turn on Twitch in Supabase, paste in the Client ID and Client Secret, and copy the **Callback URL** Supabase shows. In the Twitch console, add that address to the application's OAuth Redirect URLs.
-   - **Email and password:** Supabase's built-in email only reaches your own team, so other people would never get a confirmation email. Either turn off **Confirm email**, or connect your own email service under **Authentication > Emails**. With it off, people can sign up with an address they don't own, and nobody can reset a forgotten password.
-5. Open **Settings > API Keys** and copy the **Publishable key** (it starts with `sb_publishable_`). Copy the project address too: `https://YOURPROJECT.supabase.co`.
-6. Paste both into `config.js` on GitHub and commit. Both are meant to be public. Never put a key that starts with `sb_secret_` in this repository.
+Settings only you can change, at https://supabase.com/dashboard:
+
+1. **Authentication > URL Configuration.** Set **Site URL** to `https://sidhucoding.github.io/gaming-tier-website/` and add `https://sidhucoding.github.io/gaming-tier-website/**` under **Redirect URLs**.
+2. **Authentication > Sign In / Providers > Email.** Supabase's built-in email only reaches your own team, so with **Confirm email** on, nobody else can finish signing up. Either:
+   - turn **Confirm email** off. Anyone can sign up right away, but people can use an address they don't own, and a forgotten password can't be reset; or
+   - keep it on and connect an email service under **Authentication > Emails > SMTP Settings**. The site then shows "Forgot your password?" by itself.
+   Turn it back on, with an email service, before you add Google login.
+3. **Steam.** Get a key at https://steamcommunity.com/dev/apikey (domain: `sidhucoding.github.io`). Save it under **Edge Functions > Secrets** with the name `STEAM_API_KEY`. Nowhere else: Steam's rules say to keep it secret. The code that uses it is `supabase/functions/steam/index.ts`.
+4. **Google, Twitch or Discord login, later.** Turn one on under **Sign In / Providers** and its button appears on the site by itself.
 
 ## 4. Looking after it
 

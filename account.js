@@ -9,13 +9,13 @@ let D = blank(); try { D = {...D, ...JSON.parse(localStorage.getItem(KEY) || '{}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(D)) } catch (e) { throw new Error('Your browser is blocking storage, so this couldn’t be saved.') } };
 const bus = new Set(), tell = () => bus.forEach(f => f());
 const slim = g => ({game: g.game, name: String(g.name).slice(0, 200), cover: g.cover || ''});
-let sb = null, me = cloud ? null : {id: 'me', name: 'You', device: true}, providers = {};
+let sb = null, asked = null, me = cloud ? null : {id: 'me', name: 'You', device: true}, providers = {};
 
 const must = async q => { const {data, error} = await q; if (error) throw new Error(/JWT|session/i.test(error.message) ? 'Your login has expired. Log in again.' : /reached the limit/.test(error.message) ? error.message : /duplicate key.*profiles_name/.test(error.message) ? 'That username is taken.' : /Failed to fetch|NetworkError|Load failed/i.test(error.message) ? 'No connection. Try again in a moment.' : 'That didn’t work: ' + error.message); return data };
 async function who(s) {
   if (!s?.user) { me = null; return }
   const p = await must(sb.from('profiles').select('username').eq('id', s.user.id).maybeSingle());
-  me = {id: s.user.id, name: p?.username || 'player'};
+  me = {id: s.user.id, name: p?.username || 'player', mail: (s.user.app_metadata?.providers || ['email']).includes('email')};
 }
 /* what someone made before signing in moves into their account */
 async function moveIn() {
@@ -34,38 +34,66 @@ const ready = (async () => {
   if (!cloud) return;
   await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'vendor/supabase.js'; s.onload = y; s.onerror = () => n(new Error('Accounts didn’t load. Reload the page.')); document.head.append(s) });
   sb = window.supabase.createClient(C.supabaseUrl.replace(/\/$/, ''), C.supabaseKey, {auth: {flowType: 'pkce'}});
-  fetch(C.supabaseUrl.replace(/\/$/, '') + '/auth/v1/settings', {headers: {apikey: C.supabaseKey}}).then(r => r.json()).then(s => { providers = {...s.external, confirm: !s.mailer_autoconfirm} }).catch(() => { providers = {email: true} });
+  asked = fetch(C.supabaseUrl.replace(/\/$/, '') + '/auth/v1/settings', {headers: {apikey: C.supabaseKey}}).then(r => r.json()).then(s => { providers = {...s.external, confirm: !s.mailer_autoconfirm} }).catch(() => { providers = {email: true} });
   const {data} = await sb.auth.getSession(); await who(data.session).catch(() => {});
   sb.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_IN' && s?.user && s.user.id !== me?.id) setTimeout(async () => { await who(s).catch(() => {}); if (me) await moveIn(); tell() }, 0); if (ev === 'SIGNED_OUT' && me) { me = null; tell() } });
   if (me) await moveIn();
+  /* back from the link in a "forgot password" email */
+  if (new URLSearchParams(location.search).get('reset')) { history.replaceState(null, '', location.pathname); if (me) setTimeout(() => A.newPassword(), 300); else toast('That link has expired, or was opened in a different browser. Ask for a new one.') }
 })().catch(e => { console.error(e) });
 
 const withName = '*,profiles(username)', flat = L => L.map(({profiles, ...r}) => ({...r, by: profiles?.username || 'player'})), mineRow = r => ({...r, by: 'You', user_id: 'me'});
 const byDate = L => L.sort((a, b) => a.updated < b.updated ? 1 : -1);
+const plain = e => /invalid login/i.test(e.message) ? 'That email and password don’t match.' : /not confirmed/i.test(e.message) ? 'Open the link in the email we sent you first.' : /already registered/i.test(e.message) ? 'That email already has an account. Log in instead.' : /not.authorized/i.test(e.message + e.code) ? 'New accounts by email aren’t open to everyone yet. Try again soon.' : /rate limit|security purposes/i.test(e.message) ? 'Too many emails were sent just now. Wait a little and try again.' : /different from the old/i.test(e.message) ? 'That’s already your password. Pick a new one.' : /weak|pwned/i.test(e.message + e.code) ? 'That password is too easy to guess. Pick another one.' : /reauthentication|recent/i.test(e.message) ? 'Log out, log in again, and then change your password.' : /Failed to fetch|NetworkError|Load failed/i.test(e.message) ? 'No connection. Try again in a moment.' : e.message;
+const EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.700 12c1-2 4.300-6 9.300-6s8.300 4 9.300 6c-1 2-4.300 6-9.300 6s-8.300-4-9.300-6Z"/><circle cx="12" cy="12" r="2.800"/></svg>';
+const pass = (t, fresh) => `<label class="f">${t}<span class="pw"><input class="field" name="password" type="password" autocomplete="${fresh ? 'new' : 'current'}-password" ${fresh ? 'placeholder="At least 8 characters"' : ''}><button type="button" aria-label="Show password" aria-pressed="false" data-eye>${EYE}</button></span></label>`;
+const eye = d => $$('[data-eye]', d).forEach(b => b.onclick = () => { const i = b.previousElementSibling, on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.setAttribute('aria-pressed', on); i.focus() });
+/* the Steam part runs on Supabase, where the Steam key is kept */
+const ask = async body => {
+  const {data} = await sb.auth.getSession(); let r;
+  try { r = await fetch(C.supabaseUrl.replace(/\/$/, '') + '/functions/v1/steam', {method: 'POST', headers: {apikey: C.supabaseKey, authorization: 'Bearer ' + data.session?.access_token, 'content-type': 'application/json'}, body: JSON.stringify(body)}) } catch (e) { throw new Error('No connection. Try again in a moment.') }
+  const o = await r.json().catch(() => ({})); if (!r.ok) throw new Error(o.error || 'Something went wrong with Steam. Try again in a moment.'); return o;
+};
 const A = window.ACC = {
   cloud, ready, on: f => bus.add(f), get user() { return me }, get providers() { return providers },
   /* true when something can be saved; otherwise opens the login box */
   async need() { await ready; if (me) return true; if (cloud && !sb) { toast('Accounts aren’t available right now. Try again soon.'); return false } A.login(); return false },
-  login(mode = 'in') {
-    const P = [['twitch', 'Twitch'], ['google', 'Google'], ['discord', 'Discord']].filter(p => providers[p[0]]), mail = providers.email !== false, up = mode === 'up';
-    const d = sheet(up ? 'Create your account' : 'Log in', `<p class="soft">Save your games, write reviews and share loadouts.</p>${P.map(p => `<button class="btn" data-with="${p[0]}">Continue with ${p[1]}</button>`).join('')}
-    ${mail ? `${P.length ? '<p class="soft" style="text-align:center">or use your email</p>' : ''}<form style="display:grid;gap:14px" novalidate>${up ? '<label class="f">Username<input class="field" name="username" autocomplete="username" maxlength="20" placeholder="3 to 20 letters, numbers or _"></label>' : ''}<label class="f">Email<input class="field" name="email" type="email" autocomplete="email"></label><label class="f">Password<input class="field" name="password" type="password" autocomplete="${up ? 'new' : 'current'}-password" ${up ? 'placeholder="At least 8 characters"' : ''}></label><p class="err" role="alert"></p><button class="btn main">${up ? 'Create account' : 'Log in'}</button></form>
+  async login(mode = 'in') {
+    await Promise.race([asked, new Promise(r => setTimeout(r, 1500))]);
+    const P = [['twitch', 'Twitch'], ['google', 'Google'], ['discord', 'Discord']].filter(p => providers[p[0]]), mail = providers.email !== false, up = mode === 'up', page = location.href.split(/[?#]/)[0] + (/[?&](g|u|list)=/.test(location.search) ? location.search : '');
+    const d = sheet(up ? 'Create your account' : 'Log in', `<p class="soft">${up ? 'Free, and it only takes a minute. What you’ve saved on this device comes with you.' : 'Welcome back. Your games are where you left them.'}</p>${P.map(p => `<button class="btn" data-with="${p[0]}">Continue with ${p[1]}</button>`).join('')}
+    ${mail ? `${P.length ? '<p class="soft" style="text-align:center">or use your email</p>' : ''}<form style="display:grid;gap:14px" novalidate>${up ? '<label class="f">Username<input class="field" name="username" autocomplete="nickname" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="3 to 20 letters, numbers or _"></label>' : ''}<label class="f">Email<input class="field" name="email" type="email" autocomplete="${up ? 'email' : 'username'}"></label>${pass('Password', up)}<p class="err" role="alert"></p><button class="btn main">${up ? 'Create account' : 'Log in'}</button></form>
+    ${up ? '<p class="soft" style="font-size:14px">By creating an account you agree to the <a href="terms.html">terms</a>. The <a href="privacy.html">privacy policy</a> says what is saved.</p>' : providers.confirm ? '<p><button class="link" data-forgot>Forgot your password?</button></p>' : ''}
     <p>${up ? 'Already have an account?' : 'New here?'} <button class="link" data-swap>${up ? 'Log in' : 'Create an account'}</button></p>` : ''}`, '460px');
-    d.onclick = async e => { const w = e.target.closest('[data-with]')?.dataset.with; if (w) { const {error} = await sb.auth.signInWithOAuth({provider: w, options: {redirectTo: location.href.split('#')[0]}}); if (error) toast(error.message) } if (e.target.closest('[data-swap]')) A.login(up ? 'in' : 'up') };
-    const f = $('form', d); if (f) f.onsubmit = async e => {
-      e.preventDefault(); const v = Object.fromEntries(new FormData(f)), er = $('.err', f), b = $('.btn.main', f); er.textContent = '';
+    d.onclick = async e => {
+      const w = e.target.closest('[data-with]')?.dataset.with; if (w) { const {error} = await sb.auth.signInWithOAuth({provider: w, options: {redirectTo: page}}); if (error) toast(error.message) }
+      if (e.target.closest('[data-swap]')) A.login(up ? 'in' : 'up'); if (e.target.closest('[data-forgot]')) A.forgot($('[name=email]', d)?.value);
+    };
+    const f = $('form', d); eye(d); if (f) f.onsubmit = async e => {
+      e.preventDefault(); const v = Object.fromEntries(new FormData(f)), er = $('.err', f), b = $('.btn.main', f); er.textContent = ''; v.email = v.email.trim();
       if (up && !/^[A-Za-z0-9_]{3,20}$/.test(v.username)) return void (er.textContent = 'Pick a username with 3 to 20 letters, numbers or underscores.');
       if (!/^\S+@\S+\.\S+$/.test(v.email)) return void (er.textContent = 'Enter your email address.');
       if (v.password.length < (up ? 8 : 1)) return void (er.textContent = up ? 'Use at least 8 characters for your password.' : 'Enter your password.');
       b.disabled = true;
       try {
         if (up) { const t = await must(sb.from('profiles').select('id').ilike('username', v.username.replace(/_/g, '\\_')).limit(1)); if (t.length) throw new Error('That username is taken.') }
-        const {data, error} = up ? await sb.auth.signUp({email: v.email, password: v.password, options: {data: {username: v.username}, emailRedirectTo: location.href.split('#')[0]}}) : await sb.auth.signInWithPassword({email: v.email, password: v.password});
-        if (error) throw new Error(/invalid login/i.test(error.message) ? 'That email and password don’t match.' : /not confirmed/i.test(error.message) ? 'Open the link in the email we sent you first.' : error.message);
-        if (data.session) { d.close(); toast(up ? 'Account created. Welcome!' : 'Logged in.') } else { f.innerHTML = '<p>Check your inbox and open the link to finish creating your account.</p>' }
+        const {data, error} = up ? await sb.auth.signUp({email: v.email, password: v.password, options: {data: {username: v.username}, emailRedirectTo: page}}) : await sb.auth.signInWithPassword({email: v.email, password: v.password});
+        if (error) throw new Error(plain(error));
+        if (data.session) { d.close(); toast(up ? 'Account created. Welcome!' : 'Logged in.') }
+        else { f.outerHTML = `<p>We sent a link to <strong>${esc(v.email)}</strong>. Open it in this browser to finish creating your account. It can take a minute, and sometimes lands in spam.</p><button class="btn" data-again>Send it again</button>`; $('[data-again]', d).onclick = async e => { e.target.disabled = true; const {error} = await sb.auth.resend({type: 'signup', email: v.email, options: {emailRedirectTo: page}}); toast(error ? plain(error) : 'Sent. Check your inbox.') } }
       } catch (x) { er.textContent = x.message; b.disabled = false }
     };
     $('input', d)?.focus();
+  },
+  forgot(email = '') {
+    const d = sheet('Reset your password', `<p class="soft">Enter your email and we’ll send you a link to choose a new one. Open it in this browser.</p><form style="display:grid;gap:14px" novalidate><label class="f">Email<input class="field" name="email" type="email" autocomplete="username" value="${esc(email)}"></label><p class="err" role="alert"></p><button class="btn main">Send the link</button></form>`, '460px'), f = $('form', d);
+    f.onsubmit = async e => { e.preventDefault(); const m = f.email.value.trim(), er = $('.err', f), b = $('.btn', f); if (!/^\S+@\S+\.\S+$/.test(m)) return void (er.textContent = 'Enter your email address.'); b.disabled = true; const {error} = await sb.auth.resetPasswordForEmail(m, {redirectTo: new URL('profile.html?reset=1', location.href).href}); if (error) { er.textContent = plain(error); b.disabled = false } else f.outerHTML = `<p>If <strong>${esc(m)}</strong> has an account, a link is on its way.</p>` };
+    $('input', d).focus();
+  },
+  newPassword() {
+    const d = sheet('Choose a new password', `<form style="display:grid;gap:14px" novalidate>${pass('New password', true)}<p class="err" role="alert"></p><button class="btn main">Save password</button></form>`, '440px'), f = $('form', d); eye(d);
+    f.onsubmit = async e => { e.preventDefault(); const er = $('.err', f), b = $('.btn.main', f); if (f.password.value.length < 8) return void (er.textContent = 'Use at least 8 characters for your password.'); b.disabled = true; const {error} = await sb.auth.updateUser({password: f.password.value}); if (error) { er.textContent = plain(error); b.disabled = false } else { d.close(); toast('Password saved.') } };
+    $('input', d).focus();
   },
   async logout() { await sb?.auth.signOut(); me = null; tell() },
   async rename(n) { if (!/^[A-Za-z0-9_]{3,20}$/.test(n)) throw new Error('Use 3 to 20 letters, numbers or underscores.'); await must(sb.from('profiles').update({username: n}).eq('id', me.id)); me.name = n; tell() },
@@ -97,6 +125,16 @@ const A = window.ACC = {
   async dropFeedback(id) { if (sb) await must(sb.from('feedback').delete().eq('id', id)); else { D.feedback = D.feedback.filter(f => f.id !== id); delete D.votes[id]; keep() } },
   async vote(id, on) { if (sb) await must(on ? sb.from('feedback_votes').upsert({post: id, user_id: me.id}, {onConflict: 'post,user_id', ignoreDuplicates: true}) : sb.from('feedback_votes').delete().eq('post', id).eq('user_id', me.id)); else { if (on) D.votes[id] = 1; else delete D.votes[id]; keep() } },
   async report(kind, target, reason) { const {error} = await sb.from('reports').insert({kind, target, reason}); if (error && !/duplicate/.test(error.message)) throw new Error('The report wasn’t sent. Try again.') },
+
+  /* Steam: whose account it is gets confirmed on Steam's own page, then its games are read on the server */
+  async steam(user) { await ready; const id = user || me?.id; return sb && id ? await must(sb.from('steam').select('*').eq('user_id', id).maybeSingle()) : null },
+  async steamStart() { if (!await A.need()) return; const state = uid(); const {url} = await ask({action: 'start', state}); if (!/^https:\/\/steamcommunity\.com\/openid\/login\?/.test(url)) throw new Error('Try connecting again.'); sessionStorage.setItem('ggoat-steam', state); location.href = url },
+  async steamFinish(q) { const state = q.get('state'), mine = sessionStorage.getItem('ggoat-steam'); sessionStorage.removeItem('ggoat-steam'); if (q.get('openid.mode') === 'cancel') throw new Error('Steam wasn’t connected.'); if (!me) throw new Error('Log in first, then connect Steam.'); if (!state || state !== mine) throw new Error('That Steam sign-in didn’t start here. Try connecting again.'); return await ask({action: 'link', state, params: Object.fromEntries([...q].filter(([k]) => k.startsWith('openid.')))}) },
+  async steamSync() { return await ask({action: 'sync'}) },
+  async steamShow(on) { await must(sb.from('steam').update({shown: on}).eq('user_id', me.id)) },
+  async steamDrop() { await must(sb.from('steam').delete().eq('user_id', me.id)) },
+  /* adds many games at once and leaves the ones already there as they are */
+  async addMany(L) { for (let i = 0; i < L.length; i += 400) await must(sb.from('shelf').upsert(L.slice(i, i + 400).map(g => ({...slim(g), status: g.status, user_id: me.id})), {onConflict: 'user_id,game', ignoreDuplicates: true})); tell() },
 
   /* arena champions: {arena: pick} */
   async champions(user) { await ready; if (!sb) return null; const id = user || me?.id; if (!id) return null; return Object.fromEntries((await must(sb.from('champions').select('arena,pick').eq('user_id', id).order('updated'))).map(r => [r.arena, r.pick])) },

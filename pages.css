@@ -49,3 +49,9 @@
 @media(max-width:620px){.count{padding:13px 16px;margin-bottom:18px}.count>div{width:100%;grid-template-columns:repeat(4,1fr)}.ltab{padding:4px 12px}}
 .count{margin-top:calc(100px - clamp(300px,42vw,620px) + clamp(170px,26vw,420px));margin-bottom:clamp(20px,4vw,60px)}.count:not(#count){width:fit-content;max-width:100%}
 .wrap:has(>.count){display:flow-root}
+/* a linked Steam account */
+.stm{display:grid;justify-items:center;gap:14px;text-align:center}.stm h2{font-size:clamp(30px,3vw,44px)}.stm p{max-width:62ch}.stm .soft{font-size:15px}.stm .big svg{width:64px;color:var(--gold)}
+.sthead{display:flex;flex-wrap:wrap;gap:16px 22px;align-items:center;border-radius:24px;padding:clamp(16px,2vw,26px);margin-bottom:18px}.sthead>img{border-radius:18px;border:1px solid var(--line)}.sthead h2{font-size:32px;overflow-wrap:anywhere}.sthead dl{display:flex;flex-wrap:wrap;gap:12px 34px;margin:0 0 0 auto}.sthead dl div,.pcard dl div{display:flex;flex-direction:column-reverse}.sthead dd{margin:0;font:850 34px/1 var(--show);color:var(--gold)}.sthead dt{color:var(--soft);font-size:14px;margin-top:4px}.sth{font-size:30px;margin:26px 0 14px}
+.gc .pic em{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center;font:750 20px/1.1 var(--show)}.gc .pic img{position:relative}#me .morec{margin-top:26px}
+@media(max-width:760px){.sthead dl{margin:0;width:100%;justify-content:space-between;gap:12px 16px}.sthead dd{font-size:27px}.sthead dt{max-width:12ch}}
+.gc .hr{color:var(--gold);font-weight:600;white-space:nowrap}@media(max-width:760px){.sthead dl{display:grid;grid-template-columns:1fr 1fr;align-items:start}.sthead dt{max-width:none}.sthead dl div{justify-content:flex-end}}
