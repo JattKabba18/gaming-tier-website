@@ -16,7 +16,7 @@ const box = (kind, k, html) => `<span class="art ${kind}" style="${tint(k)}">${h
 const IMG = (u, alt, cls = 'fg') => `<img class="${cls}" src="${esc(u)}" alt="${esc(alt)}" decoding="async">`;
 /* as PNG, so cut-out characters keep their see-through background */
 const face = id => igdb(id, '720p').replace('.jpg', '.png');
-function art(i, small) { const h = pic(i, small); return small ? h.replaceAll('<img ', '<img loading="lazy" ') : h }
+function art(i, small) { const h = pic(i, small); return small ? h.replaceAll('<img ', '<img loading="lazy" ').replace(/(assets\.codmunity\.gg\/[^"?]+)/g, '$1?size=480x144&amp;quality=80&amp;format=webp') : h }
 function pic(i, small) {
   const f = PHOTOS[i.p], c = C[i.p] || '', k = c[0], id = c.slice(2);
   if (f) return f.cut ? box('cut', i.p, IMG(f.f, i.n)) : box('', i.p, IMG(f.f, '', 'bg') + IMG(f.f, i.n));
