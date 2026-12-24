@@ -16,16 +16,17 @@ const box = (kind, k, html) => `<span class="art ${kind}" style="${tint(k)}">${h
 const IMG = (u, alt, cls = 'fg') => `<img class="${cls}" src="${esc(u)}" alt="${esc(alt)}" decoding="async">`;
 /* as PNG, so cut-out characters keep their see-through background */
 const face = id => igdb(id, '720p').replace('.jpg', '.png');
-function art(i, small) {
+function art(i, small) { const h = pic(i, small); return small ? h.replaceAll('<img ', '<img loading="lazy" ') : h }
+function pic(i, small) {
   const f = PHOTOS[i.p], c = C[i.p] || '', k = c[0], id = c.slice(2);
   if (f) return f.cut ? box('cut', i.p, IMG(f.f, i.n)) : box('', i.p, IMG(f.f, '', 'bg') + IMG(f.f, i.n));
   if (k === 'c') return box('tall', i.p, IMG(igdb(id), '', 'bg') + IMG(igdb(id, small ? 'cover_big' : 'cover_big_2x'), i.n));
   if (k === 'm') return box('face', i.p, IMG(face(id), '', 'bg') + IMG(face(id), i.n));
   const [u, at] = id.split('#');
   if (k === 't') return box('face', i.p, IMG(id, i.n));
-  if (k === 'w' || k === 'p') return box(k === 'w' ? 'wide' : 'wide head', i.p, IMG(u, i.n).replace('>', at ? ` style="object-position:${+at}% 50%">` : '>'));
+  if (k === 'w' || k === 'p') return box(k === 'w' ? 'wide' : 'wide head', i.p, IMG(u, i.n).replace('>', at ? ` style="object-position:${+at}% ${k === 'p' ? 12 : 50}%">` : '>'));
   /* everything with a see-through background sits on the same soft glow; only its colour changes */
-  if ('xysq'.includes(k)) return box('cut ' + {x: 'pale', y: 'own', s: 'steel', q: 'logo'}[k], i.p, IMG(u, i.n));
+  if ('xysqj'.includes(k)) return box('cut ' + {x: 'pale', y: 'own', s: 'steel', q: 'logo', j: 'paper'}[k], i.p, IMG(u, i.n));
   if (k === 'z') { const [m, x, y, z] = u.split('|'); return box('spot', i.p, `<img class="fg" src="${esc(m)}" alt="${esc(i.n)} on the map" decoding="async" style="width:${z * 100}%;transform:translate(-${+x}%,-${+y}%)">`) }
   return box('scene', i.p, scene(i.n, i.s) + (k === 'g' ? IMG(igdb(id), '', 'badge') : ''));
 }
@@ -39,7 +40,7 @@ function faces(a) {
 }
 function cover(a) {
   const L = faces(a); if (!L.length) { const i = a.items.find(i => C[i.p]) || a.items[0]; return art(i, 1) }
-  const flat = i => PHOTOS[i.p] || /^[wxysqzp]/.test(C[i.p] || ''); if (flat(L[0])) return art(L.find(i => PHOTOS[i.p]?.cut) || L[0], 1);
+  const flat = i => PHOTOS[i.p] || /^[wxysqzpj]/.test(C[i.p] || ''); if (flat(L[0])) return art(L.find(i => PHOTOS[i.p]?.cut) || L[0], 1);
   return `<span class="trio">${L.slice(0, 3).map(i => { const c = C[i.p]; return `<img src="${esc(c[0] === 'c' ? igdb(c.slice(2)) : c[0] === 'm' ? face(c.slice(2)) : c.slice(2))}" alt="${esc(i.n)}" loading="lazy" ${c[0] === 'c' ? '' : 'class="top"'}>` }).join('')}</span>`;
 }
 window.ARENA = {pics: C, list, byId, YEARS, art, cover, own};
