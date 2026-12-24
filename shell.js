@@ -18,13 +18,13 @@ const top = document.createElement('div'); top.innerHTML = `<div class="back" ar
       <section><strong>Platforms</strong>${[['PC', 'PC'], ['PS5', 'PlayStation 5'], ['Xbox Series X|S', 'Xbox Series X|S'], ['Switch 2', 'Switch 2']].map(([v, n]) => `<a href="games.html?platform=${encodeURIComponent(v)}">${n}</a>`).join('')}</section></div>
       <section><strong>Genres</strong>${['Shooter', 'Role-playing', 'Adventure', 'Racing', 'Fighting', 'Sport', 'Platform', 'Strategy', 'Indie', 'Simulator'].map(g => `<a href="games.html?genre=${encodeURIComponent(g)}">${g === 'Sport' ? 'Sports' : g === 'Platform' ? 'Platformers' : g}</a>`).join('')}</section></div></div>
     <div><button aria-expanded="false" data-menu>Arenas ${ICON.down}</button><div class="menu" hidden>
-      <section><a href="arenas.html#every">Every arena</a><a href="arenas.html#years">Game of the year</a><a href="arenas.html#all-time">All time</a></section>
-      <section><a href="arenas.html#franchises">Franchises</a><a href="arenas.html#genres">Genres</a><a href="arenas.html#characters">Heroes and villains</a><a href="arenas.html#gear">Maps, guns and gear</a></section>
-      <section><a href="arenas.html#quiz">Game quiz</a><a href="arenas.html#champions">My champions</a></section></div></div>
+      <section><strong>Play</strong><a href="arenas.html#all">All arenas</a><a href="arenas.html#years">Game of the year</a><a href="arenas.html#quiz">Game quiz</a></section>
+      <section><strong>Types of arena</strong><a href="arenas.html#franchises">Franchises</a><a href="arenas.html#genres">Genres</a><a href="arenas.html#characters">Heroes and villains</a><a href="arenas.html#gear">Maps, guns and gear</a><a href="arenas.html#all-time">All time</a></section>
+      <section><strong>Yours</strong><a href="arenas.html#champions">My champions</a></section></div></div>
     <div><button aria-expanded="false" data-menu>News and esports ${ICON.down}</button><div class="menu" hidden>
-      <section><a href="news.html#news">Latest news</a><a href="news.html#streams">Live streams</a></section>
-      <section><a href="news.html#coming-up">Schedules and results</a><a href="news.html#events">World events</a></section>
-      <section><a href="news.html#players">Famous players</a></section></div></div>
+      <section><strong>Read and watch</strong><a href="news.html#news">Latest news</a><a href="news.html#streams">Live streams</a></section>
+      <section><strong>Esports</strong><a href="news.html#coming-up">Schedules and results</a><a href="news.html#events">World events</a></section>
+      <section><strong>People</strong><a href="news.html#players">Famous players</a></section></div></div>
     <a href="community.html"${cur('community')}>Community</a>
   </nav>
   <div class="seek" role="search">${ICON.seek}<input id="seek" type="search" placeholder="Search games" autocomplete="off" aria-label="Search games"><div class="hits" id="hits" hidden></div></div>
@@ -44,13 +44,24 @@ document.body.append(foot);
 const shut = but => $$('[data-menu]').forEach(b => { if (b !== but) { b.setAttribute('aria-expanded', false); b.nextElementSibling.hidden = true } });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-menu]'); shut(b);
-  if (b) { const o = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', o); b.nextElementSibling.hidden = !o }
+  if (b && HOVER.matches && e.detail) { b.setAttribute('aria-expanded', true); b.nextElementSibling.hidden = false } /* a mouse has already opened it by pointing */
+  else if (b) { const o = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', o); b.nextElementSibling.hidden = !o }
   if (e.target.closest('#burger')) { const o = $('#nav').classList.toggle('open'); $('#burger').setAttribute('aria-expanded', o) }
   else if (!e.target.closest('#nav') || e.target.closest('#nav a')) { $('#nav').classList.remove('open'); $('#burger').setAttribute('aria-expanded', false) }
   if (!e.target.closest('.seek')) $('#hits').hidden = true;
   if (e.target.closest('[data-close]')) e.target.closest('dialog').close(); else if (e.target.tagName === 'DIALOG') e.target.close();
 });
 addEventListener('keydown', e => { if (e.key === 'Escape') { shut(); $('#nav').classList.remove('open'); $('#hits').hidden = true } });
+
+/* with a mouse on a wide screen, menus open by pointing at them. Touch, small screens and the keyboard still press */
+const HOVER = matchMedia('(hover:hover) and (pointer:fine) and (min-width:1081px)');
+$$('#nav>div').forEach(d => { const b = $('[data-menu]', d); let t; d.addEventListener('pointerenter', e => { if (!HOVER.matches || e.pointerType !== 'mouse') return; clearTimeout(t); shut(b); b.setAttribute('aria-expanded', true); b.nextElementSibling.hidden = false }); d.addEventListener('pointerleave', e => { if (!HOVER.matches || e.pointerType !== 'mouse') return; clearTimeout(t); t = setTimeout(() => { b.setAttribute('aria-expanded', false); b.nextElementSibling.hidden = true }, 180) }) });
+
+/* grids end on a full row: how many columns a grid has right now, and the next count that fills its rows */
+window.cols = (box, cls) => { const e = document.createElement('div'); e.className = cls; box.append(e); const t = getComputedStyle(e).gridTemplateColumns; e.remove(); return !t || /repeat|none/.test(t) ? 4 : t.split(' ').length };
+window.fillTo = (n, c) => Math.ceil(n / c) * c;
+window.whole = (n, c) => n > c ? n - n % c : n;
+window.onCols = (box, cls, f) => { let c = 0; new ResizeObserver(() => { if (!box.clientWidth) return; const n = cols(box, cls); if (c && n !== c) f(); c = n }).observe(box) };
 
 /* the library, fetched once and only when something needs it */
 let libP; window.library = () => libP ??= fetch('data/library.json').then(r => { if (!r.ok) throw 0; return r.json() }).then(d => {
@@ -105,7 +116,7 @@ const mark = () => {
   const menu = n => $$('[data-menu]', nav).find(b => b.textContent.trim().startsWith(n)), inside = (b, f) => $$('a', b.nextElementSibling).find(a => f(new URL(a.href)));
   if (here === 'games') { if (['sort', 'genre', 'platform', 'theme', 'year', 'score', 'show'].some(k => q.get(k))) { top = menu('Browse'); link = inside(top, u => set(u) === set(location)) } else top = $('a[href="games.html"]', nav) }
   else if (here === 'news') { top = menu('News'); link = inside(top, u => u.hash.slice(1) === (h || 'news')) }
-  else if (here === 'arenas' || here === 'quiz' || here === 'home' && /^(play|won)$/.test(h)) { top = menu('Arenas'); link = inside(top, u => u.hash.slice(1) === (here === 'quiz' ? 'quiz' : h)) }
+  else if (here === 'arenas' || here === 'quiz' || here === 'home' && /^(play|won)$/.test(h)) { top = menu('Arenas'); link = inside(top, u => u.hash.slice(1) === (here === 'quiz' ? 'quiz' : h || (here === 'arenas' ? 'all' : ''))) }
   top?.setAttribute('aria-current', link || top.matches('button') ? 'true' : 'page'); link?.setAttribute('aria-current', 'page');
 };
 for (const k of ['pushState', 'replaceState']) { const f = history[k]; history[k] = function (...a) { f.apply(this, a); mark() } }

@@ -1,6 +1,7 @@
 /* What's new. Add the newest version at the top: number, date, title, then any of new, better and fixed. */
 {
 const LOG = [
+  {v: '2.2', d: '2026-12-23', t: 'Smoother menus and fuller pages', better: ['Menus open when you point at them, and every section has a title', 'The Arenas page starts with the arenas, and the two ways to play follow', 'Rows of cards are always filled, with the button for more in the middle', 'Pop-ups scroll without a bar, and the close button stays in view']},
   {v: '2.1', d: '2026-12-23', t: 'Arenas get their own page, and quizzes arrive', new: ['Game quiz: ten questions on any game, with a spoiler warning and a spoiler-free version', 'Hand-written story questions for more than 30 popular games, including GTA VI'], better: ['Arenas have their own page, and every link in the Arenas menu goes straight to its part of it']},
   {v: '2.0', d: '2026-12-23', t: 'Feedback, a changelog and a new footer', new: ['Feedback page: suggest ideas, report bugs and give a point to the ones that matter to you', 'This changelog', 'Terms and conditions, a privacy policy, and a page for copyright and credits'], better: ['A new footer with links to every part of the site']},
   {v: '1.6', d: '2026-12-23', t: 'Better brackets and menus', better: ['Brackets are an even triangle with lines from match to match and your champion at the end', 'Tidier dropdown menus, grouped with titles and lines', 'The menu lights up the part of the site you’re in', 'The site notices new versions by itself'], fixed: ['“Read the story” opened its text below the button']},

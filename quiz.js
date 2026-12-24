@@ -12,11 +12,11 @@ if (box) {
   let all = false, t;
   const draw = async () => {
     try {
-      const L = await library(), q = $('#qzq').value.trim(), B = best(), G = q ? findGames(L, q, 14).filter(g => g.t) : STAR.map(s => L.by.get(s)).filter(Boolean), X = q || all ? G : G.slice(0, 14);
-      $('#qzl').innerHTML = X.length ? `<div class="qg">${X.map(g => `<a class="gc" href="${url(g.s)}"><span class="pic"><img src="${igdb(g.c)}" alt="" loading="lazy" width="264" height="352"></span><span><b>${esc(g.n)}</b><span class="by"><span>${B[g.s] ? `Best ${B[g.s][0]} of ${B[g.s][1]}` : QUIZ[g.s] ? 'Story and facts' : 'Facts and pictures'}</span></span></span></a>`).join('')}</div>${X.length < G.length ? `<button class="btn" id="qza" style="margin-top:20px">Show all ${G.length} featured quizzes</button>` : ''}` : `<div class="none glass"><p>No game called “${esc(q)}” here. Check the spelling, or try a shorter name.</p></div>`;
+      const L = await library(), q = $('#qzq').value.trim(), B = best(), G = q ? findGames(L, q, 14).filter(g => g.t) : STAR.map(s => L.by.get(s)).filter(Boolean), c = cols($('#qzl'), 'qg'), X = q ? G.slice(0, whole(G.length, c)) : all ? G : G.slice(0, fillTo(14, c)), gap = all && !q && X.length % c ? c - X.length % c : 0;
+      $('#qzl').innerHTML = X.length ? `<div class="qg">${X.map(g => `<a class="gc" href="${url(g.s)}"><span class="pic"><img src="${igdb(g.c)}" alt="" loading="lazy" width="264" height="352"></span><span><b>${esc(g.n)}</b><span class="by"><span>${B[g.s] ? `Best ${B[g.s][0]} of ${B[g.s][1]}` : QUIZ[g.s] ? 'Story and facts' : 'Facts and pictures'}</span></span></span></a>`).join('')}${gap ? `<a class="fillr" href="${url(take(L.games.slice(0, 400).filter(g => g.t && g.t * 1000 < Date.now()), 1)[0].s)}" style="grid-column:span ${gap}"><b>Surprise me</b><span>Quiz on a random popular game</span></a>` : ''}</div>${!q && X.length < G.length ? `<div class="morec"><button class="btn main" id="qza">Show all ${G.length} featured quizzes</button></div>` : ''}` : `<div class="none glass"><p>No game called “${esc(q)}” here. Check the spelling, or try a shorter name.</p></div>`;
     } catch (e) { $('#qzl').innerHTML = `<div class="none glass"><p>${esc(e.message)}</p></div>` }
   };
-  $('#qzq').oninput = () => { clearTimeout(t); t = setTimeout(draw, 140) }; $('#qzl').onclick = e => { if (e.target.id === 'qza') { all = true; draw() } }; draw();
+  $('#qzq').oninput = () => { clearTimeout(t); t = setTimeout(draw, 140) }; $('#qzl').onclick = e => { if (e.target.id === 'qza') { all = true; draw() } }; draw(); onCols($('#qzl'), 'qg', draw);
 }
 
 /* ---------- questions made from a game's details ---------- */
