@@ -62,5 +62,7 @@ if (ID && SECRET) {
     await step('covers', async () => Object.fromEntries((await ig('games', `fields slug,cover.image_id; where slug = (${SL.map(s => `"${s}"`).join(',')}); limit 100;`)).filter(g => g.cover).map(g => [g.slug, g.cover.image_id])));
   }
 }
+/* photos the owner has put in the players folder: faker.jpg goes on Faker's card */
+out.faces = Object.fromEntries((fs.existsSync('players') ? fs.readdirSync('players') : []).filter(f => /^[a-z0-9-]+\.(jpe?g|png|webp)$/i.test(f)).map(f => [f.replace(/\.\w+$/, '').toLowerCase(), f]));
 fs.mkdirSync(path.dirname(file), {recursive: true}); fs.writeFileSync(file, JSON.stringify(out));
 const t = '### News and esports\n\n' + log.join('\n'); console.log(t); if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '\n' + t.replace(/\n/g, '\n\n') + '\n');

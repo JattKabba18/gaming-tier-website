@@ -49,6 +49,10 @@ Until you do this, reviews, lists and loadouts work but are saved only in each v
 
 `terms.html`, `privacy.html` and `credits.html` are plain pages: edit the text and the date at the top. Put an email address in `contact` in `config.js` so people can reach you privately. Add news to the top of `changelog.js`. The footer links are in `shell.js` under `COLS`: give Discord or Cookie settings an address and the "Soon" label goes away. Keep Riot's notice on the credits page and on arenas that use Riot art, because its policy asks for it.
 
+## Pictures of famous players
+
+Put photos you are allowed to use in the `players` folder, named after the player in small letters: `faker.jpg`, `kai-cenat.png`. They appear on the News page after the next publish. A card without a photo shows the player's game.
+
 ## Credits
 
 Game details, covers and character pictures come from [IGDB.com](https://www.igdb.com). Valorant art and League of Legends art belong to Riot Games and are used under its "Legal Jibber Jabber" policy, which allows free fan projects only. Pictures of guns, maps, cars and characters are listed in `pictures.js`: each line is an arena entry and the address its picture loads from, so one that stops working can be swapped there. Console photos are from Wikimedia Commons, credited on the site. The site uses [supabase-js](https://github.com/supabase/supabase-js) (MIT licence).
