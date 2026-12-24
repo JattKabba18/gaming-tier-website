@@ -39,8 +39,9 @@ header.top{position:sticky;top:0;z-index:40;padding-top:10px;margin-bottom:-82px
 .nav>a,.nav>div>button{display:flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:12px;font-weight:600;text-decoration:none;white-space:nowrap}
 .nav a:hover,.nav button:hover,.nav [aria-expanded=true]{background:rgba(255,244,226,.13)}.nav [aria-current]{background:rgba(255,244,226,.16)}
 .nav>div{position:relative}.nav svg{width:14px;height:14px;transition:transform .2s}.nav [aria-expanded=true] svg{transform:rotate(180deg)}
-.menu{position:absolute;top:calc(100% + 12px);left:0;display:grid;grid-template-columns:repeat(2,minmax(150px,1fr));gap:2px;min-width:360px;padding:12px;border-radius:18px;background:#2c3646;border:1px solid var(--line);box-shadow:0 26px 60px rgba(6,10,16,.55);animation:rise .18s}
-.menu a{padding:10px 13px;border-radius:11px;text-decoration:none;font-weight:550}.menu strong{grid-column:1/-1;padding:8px 13px 3px;color:var(--gold);font-weight:650;font-size:14px}
+.menu{position:absolute;top:calc(100% + 12px);left:0;min-width:236px;padding:8px;border-radius:18px;background:#2a3444;border:1px solid var(--line);box-shadow:0 26px 60px rgba(6,10,16,.55);animation:rise .18s}.menu.two2{display:grid;grid-template-columns:repeat(2,minmax(196px,auto))}.menu[hidden]{display:none}
+.menu a{display:block;padding:9px 14px;border-radius:11px;text-decoration:none;font-weight:550;white-space:nowrap}.menu strong{display:block;padding:8px 14px 6px;color:var(--gold);font-weight:650;font-size:14px}
+.menu section+section{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,240,215,.14)}.menu.two2>section{margin:0 0 0 8px;padding:0 0 0 8px;border:0;border-left:1px solid rgba(255,240,215,.14)}
 .seek{position:relative;flex:1 1 200px;max-width:440px;margin-left:auto}
 .seek input,.field{width:100%;min-height:46px;padding:8px 14px;border-radius:13px;background:var(--well);border:1px solid var(--line);font-size:16px}.seek input{padding-left:42px}
 input::placeholder,textarea::placeholder{color:#b9b5b0}.seek input:focus,.field:focus{outline:0;border-color:var(--gold)}
@@ -115,3 +116,12 @@ footer{border-top:1px solid var(--line);padding-block:30px 40px;margin-top:60px;
 .lr{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) 44px;gap:8px;align-items:center}
 @media(max-width:520px){.ten{grid-template-columns:repeat(5,1fr)}.lr{grid-template-columns:minmax(0,1fr) 44px}.lr input:nth-child(2){grid-column:1}.lr .x{grid-column:2;grid-row:1}}
 summary,select,label:has(input[type=radio],input[type=checkbox]),[role=button]{cursor:pointer}
+@media(max-width:1080px){.menu a{white-space:normal}.menu.two2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* choice lists drawn in the site's own style. Browsers without this keep their built-in list */
+@supports(appearance:base-select){
+select.field,select.field::picker(select){appearance:base-select}select.field{display:inline-flex;align-items:center}select.field::picker-icon{display:none}
+select.field::picker(select){position-try-order:normal;margin-block:8px;padding:8px;min-width:max(anchor-size(width),190px);max-height:min(420px,60vh);border:1px solid var(--line);border-radius:18px;background:#2a3444;box-shadow:0 26px 60px rgba(6,10,16,.55);scrollbar-width:thin;scrollbar-color:rgba(255,240,215,.3) transparent}
+select.field option{display:flex;align-items:center;gap:12px;min-height:42px;padding:8px 14px;border-radius:11px;background:none;color:var(--ink);font-weight:550;cursor:pointer}select.field option[hidden]{display:none}
+select.field option:hover,select.field option:focus-visible{background:rgba(255,244,226,.13);outline:0}select.field option:checked{color:var(--gold);font-weight:650}select.field option::checkmark{order:1;margin-left:auto;color:var(--gold)}
+select.field option[value="-"]{margin-top:17px;overflow:visible;position:relative}select.field option[value="-"]::before{content:"";position:absolute;left:0;right:0;top:-9px;border-top:1px solid rgba(255,240,215,.14)}
+}

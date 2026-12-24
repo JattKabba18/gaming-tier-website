@@ -13,13 +13,18 @@ const top = document.createElement('div'); top.innerHTML = `<div class="back" ar
   <a class="brand" href="./" aria-label="GGOAT home">${LOGO}<span>GGOAT</span></a>
   <nav class="nav" id="nav" aria-label="Main">
     <a href="games.html"${cur('games')}>All games</a>
-    <div><button aria-expanded="false" data-menu>Browse ${ICON.down}</button><div class="menu" hidden>
-      <a href="games.html?sort=rating">Top rated</a><a href="games.html?sort=new">New releases</a><a href="games.html?show=soon">Coming soon</a><a href="games.html?sort=old">Classics first</a>
-      <strong>By genre</strong>${['Shooter', 'Role-playing', 'Adventure', 'Racing', 'Fighting', 'Sport', 'Platform', 'Strategy', 'Indie', 'Simulator'].map(g => `<a href="games.html?genre=${encodeURIComponent(g)}">${g === 'Sport' ? 'Sports' : g === 'Platform' ? 'Platformers' : g}</a>`).join('')}</div></div>
+    <div><button aria-expanded="false" data-menu>Browse ${ICON.down}</button><div class="menu two2" hidden>
+      <div><section><strong>Sorted by</strong><a href="games.html?sort=rating">Top rated</a><a href="games.html?sort=new">New releases</a><a href="games.html?show=soon">Coming soon</a><a href="games.html?sort=old">Classics first</a></section>
+      <section><strong>Platforms</strong>${[['PC', 'PC'], ['PS5', 'PlayStation 5'], ['Xbox Series X|S', 'Xbox Series X|S'], ['Switch 2', 'Switch 2']].map(([v, n]) => `<a href="games.html?platform=${encodeURIComponent(v)}">${n}</a>`).join('')}</section></div>
+      <section><strong>Genres</strong>${['Shooter', 'Role-playing', 'Adventure', 'Racing', 'Fighting', 'Sport', 'Platform', 'Strategy', 'Indie', 'Simulator'].map(g => `<a href="games.html?genre=${encodeURIComponent(g)}">${g === 'Sport' ? 'Sports' : g === 'Platform' ? 'Platformers' : g}</a>`).join('')}</section></div></div>
     <div><button aria-expanded="false" data-menu>Arenas ${ICON.down}</button><div class="menu" hidden>
-      <a href="./#arenas">Every arena</a><a href="./#years">Game of the year</a><a href="./#arenas-fr">Franchises</a><a href="./#arenas-lo">Maps, guns and gear</a><a href="./#arenas-he">Heroes and villains</a><a href="./#arenas-ge">Genres</a><a href="./#arenas-al">All time</a><a href="./#champions">My champions</a></div></div>
+      <section><a href="./#arenas">Every arena</a><a href="./#years">Game of the year</a><a href="./#arenas-al">All time</a></section>
+      <section><a href="./#arenas-fr">Franchises</a><a href="./#arenas-ge">Genres</a><a href="./#arenas-he">Heroes and villains</a><a href="./#arenas-lo">Maps, guns and gear</a></section>
+      <section><a href="./#champions">My champions</a></section></div></div>
     <div><button aria-expanded="false" data-menu${cur('news')}>News and esports ${ICON.down}</button><div class="menu" hidden>
-      <a href="news.html#news">Latest news</a><a href="news.html#streams">Live streams</a><a href="news.html#coming-up">Schedules and results</a><a href="news.html#events">World events</a><a href="news.html#players">Famous players</a></div></div>
+      <section><a href="news.html#news">Latest news</a><a href="news.html#streams">Live streams</a></section>
+      <section><a href="news.html#coming-up">Schedules and results</a><a href="news.html#events">World events</a></section>
+      <section><a href="news.html#players">Famous players</a></section></div></div>
     <a href="community.html"${cur('community')}>Community</a>
   </nav>
   <div class="seek" role="search">${ICON.seek}<input id="seek" type="search" placeholder="Search games" autocomplete="off" aria-label="Search games"><div class="hits" id="hits" hidden></div></div>
@@ -76,4 +81,15 @@ document.addEventListener('click', e => { if (slid) { slid = false; if (e.target
 }
 /* a picture that fails to load gives way to whatever is behind it */
 document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden' }, true);
+}
+/* browsers keep a page for a few minutes after a new version is published: notice that and reload once, but never in the middle of something */
+{
+const mine = +(/v=(\d+)/.exec($('script[src*="shell.js"]')?.src) || [])[1], first = Date.now(); let last = 0;
+const fresh = async () => {
+  if (Date.now() - last < 12e4) return; last = Date.now();
+  try { const v = +(/shell\.js\?v=(\d+)/.exec(await (await fetch(location.pathname, {cache: 'no-cache'})).text()) || [])[1]; if (!(v > mine) || sessionStorage.getItem('ggoat-v') === String(v)) return;
+    if ($('dialog[open]') || /INPUT|TEXTAREA/.test(document.activeElement?.tagName) || (location.hash === '#play' && Date.now() - first > 5000)) { last = 0; return }
+    sessionStorage.setItem('ggoat-v', v); location.reload() } catch {}
+};
+addEventListener('load', fresh); document.addEventListener('visibilitychange', () => { if (!document.hidden) fresh() });
 }
