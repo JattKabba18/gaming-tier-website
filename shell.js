@@ -101,7 +101,7 @@ $('#totop').onclick = () => scrollTo({top: 0, behavior: matchMedia('(prefers-red
 /* rows that run off the side have no scroll bar: grab them with the mouse, or swipe on a touch screen */
 {
 const ROWS = '.strip,.yrs,.tabs,.shots,.brk,.jump'; let g = null, slid = false, glide = 0;
-const edge = r => { const max = r.scrollWidth - r.clientWidth; r.style.setProperty('--fl', r.scrollLeft > 4 ? '44px' : '0px'); r.style.setProperty('--fr', r.scrollLeft < max - 4 ? '44px' : '0px'); r.classList.toggle('slides', max > 4) };
+const edge = r => { const max = r.scrollWidth - r.clientWidth, w = r.matches('.strip') ? Math.round(Math.min(120, r.clientWidth * .2)) + 'px' : '44px'; r.style.setProperty('--fl', r.scrollLeft > 4 ? w : '0px'); r.style.setProperty('--fr', r.scrollLeft < max - 4 ? w : '0px'); r.classList.toggle('slides', max > 4) };
 window.edges = () => $$(ROWS).forEach(edge);
 document.addEventListener('scroll', e => { if (e.target.matches?.(ROWS)) edge(e.target) }, true); addEventListener('resize', edges); addEventListener('load', edges);
 new MutationObserver(() => { clearTimeout(edges.t); edges.t = setTimeout(edges, 60) }).observe(document.body, {childList: true, subtree: true});
