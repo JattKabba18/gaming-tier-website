@@ -8,3 +8,9 @@
 #fb .head p{margin-top:8px;max-width:80ch;font-size:17px}#fb .bar2{margin:20px 0}
 @media(max-width:640px){.rel{grid-template-columns:1fr;gap:12px}.fbr{grid-template-columns:58px minmax(0,1fr);gap:14px;padding:12px}.fk{grid-auto-flow:row;width:100%}#fb .head .btn{width:100%}}
 #fb .guest{margin-top:22px}#fb .head{align-items:end}@media(max-width:640px){#fb .head{gap:16px}}
+/* terms, privacy and credits: a centred title, then cards that always fill the row */
+.full article{max-width:none;text-align:center}.full header .big{max-width:76ch;margin-inline:auto;text-wrap:balance}
+.lg{display:flex;flex-wrap:wrap;gap:16px;margin-top:clamp(28px,3vw,44px)}.lg section{border-radius:24px;padding:clamp(20px,2vw,34px);min-width:min(100%,300px)}.lg .s2{flex:1 1 30%}.lg .s3{flex:1 1 45%;min-width:min(100%,400px)}.lg .s6{flex:1 1 100%}
+.full .lg h2{margin:0 0 12px;font-size:clamp(26px,2vw,32px);text-wrap:balance;scroll-margin-top:110px}.lg p{max-width:86ch;margin-inline:auto;text-wrap:balance}.lg ul{width:fit-content;max-width:100%;margin:14px auto;text-align:left}.lg ul+p{margin-top:14px}.lg>section>:last-child{margin-bottom:0}
+.lg .s6 ul{columns:2;column-gap:56px}.lg .s6 #photos{width:auto;columns:3 300px;column-gap:40px}.lg li{break-inside:avoid}.lg .tbl{text-align:left}
+@media(max-width:760px){.lg .s6 ul{columns:1}.lg{gap:12px}}
