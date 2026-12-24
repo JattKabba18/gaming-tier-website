@@ -125,3 +125,4 @@ select.field option{display:flex;align-items:center;gap:12px;min-height:42px;pad
 select.field option:hover,select.field option:focus-visible{background:rgba(255,244,226,.13);outline:0}select.field option:checked{color:var(--gold);font-weight:650}select.field option::checkmark{order:1;margin-left:auto;color:var(--gold)}
 select.field option[value="-"]{margin-top:17px;overflow:visible;position:relative}select.field option[value="-"]::before{content:"";position:absolute;left:0;right:0;top:-9px;border-top:1px solid rgba(255,240,215,.14)}
 }
+.menu a[aria-current]{color:var(--gold);font-weight:650}

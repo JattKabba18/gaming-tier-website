@@ -12,7 +12,7 @@ const top = document.createElement('div'); top.innerHTML = `<div class="back" ar
 <header class="top"><div class="wrap"><div class="bar glass">
   <a class="brand" href="./" aria-label="GGOAT home">${LOGO}<span>GGOAT</span></a>
   <nav class="nav" id="nav" aria-label="Main">
-    <a href="games.html"${cur('games')}>All games</a>
+    <a href="games.html">All games</a>
     <div><button aria-expanded="false" data-menu>Browse ${ICON.down}</button><div class="menu two2" hidden>
       <div><section><strong>Sorted by</strong><a href="games.html?sort=rating">Top rated</a><a href="games.html?sort=new">New releases</a><a href="games.html?show=soon">Coming soon</a><a href="games.html?sort=old">Classics first</a></section>
       <section><strong>Platforms</strong>${[['PC', 'PC'], ['PS5', 'PlayStation 5'], ['Xbox Series X|S', 'Xbox Series X|S'], ['Switch 2', 'Switch 2']].map(([v, n]) => `<a href="games.html?platform=${encodeURIComponent(v)}">${n}</a>`).join('')}</section></div>
@@ -21,7 +21,7 @@ const top = document.createElement('div'); top.innerHTML = `<div class="back" ar
       <section><a href="./#arenas">Every arena</a><a href="./#years">Game of the year</a><a href="./#arenas-al">All time</a></section>
       <section><a href="./#arenas-fr">Franchises</a><a href="./#arenas-ge">Genres</a><a href="./#arenas-he">Heroes and villains</a><a href="./#arenas-lo">Maps, guns and gear</a></section>
       <section><a href="./#champions">My champions</a></section></div></div>
-    <div><button aria-expanded="false" data-menu${cur('news')}>News and esports ${ICON.down}</button><div class="menu" hidden>
+    <div><button aria-expanded="false" data-menu>News and esports ${ICON.down}</button><div class="menu" hidden>
       <section><a href="news.html#news">Latest news</a><a href="news.html#streams">Live streams</a></section>
       <section><a href="news.html#coming-up">Schedules and results</a><a href="news.html#events">World events</a></section>
       <section><a href="news.html#players">Famous players</a></section></div></div>
@@ -92,4 +92,20 @@ const fresh = async () => {
     sessionStorage.setItem('ggoat-v', v); location.reload() } catch {}
 };
 addEventListener('load', fresh); document.addEventListener('visibilitychange', () => { if (!document.hidden) fresh() });
+}
+/* light up the part of the menu that matches what is on screen, and the exact link inside it */
+{
+const here = document.body.dataset.page, nav = $('#nav'), set = u => { const p = new URLSearchParams(u.search); p.delete('page'); p.delete('v'); p.sort(); return p.toString() };
+const mark = () => {
+  if (here === 'community') return;
+  const q = new URLSearchParams(location.search), h = location.hash.slice(1); let top = null, link = null;
+  $$('[aria-current]', nav).forEach(e => e.removeAttribute('aria-current'));
+  const menu = n => $$('[data-menu]', nav).find(b => b.textContent.trim().startsWith(n)), inside = (b, f) => $$('a', b.nextElementSibling).find(a => f(new URL(a.href)));
+  if (here === 'games') { if (['sort', 'genre', 'platform', 'theme', 'year', 'score', 'show'].some(k => q.get(k))) { top = menu('Browse'); link = inside(top, u => set(u) === set(location)) } else top = $('a[href="games.html"]', nav) }
+  else if (here === 'news') { top = menu('News'); link = inside(top, u => u.hash.slice(1) === (h || 'news')) }
+  else if (here === 'home' && /^(arena|years|champions|play|won|setup)/.test(h)) { top = menu('Arenas'); link = inside(top, u => u.hash.slice(1) === h) }
+  top?.setAttribute('aria-current', link || top.matches('button') ? 'true' : 'page'); link?.setAttribute('aria-current', 'page');
+};
+for (const k of ['pushState', 'replaceState']) { const f = history[k]; history[k] = function (...a) { f.apply(this, a); mark() } }
+addEventListener('popstate', mark); addEventListener('hashchange', mark); mark();
 }
