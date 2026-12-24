@@ -4,8 +4,8 @@ const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { cons
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, wait = ms => new Promise(r => setTimeout(r, calm ? Math.min(ms, 60) : ms));
 
 /* ---------- saved in this browser; copied to the account when someone is signed in ---------- */
-const KEY = 'ggoat1'; let S = {champs: {}, cur: null, sound: false};
-try { S = {...S, ...JSON.parse(localStorage.getItem(KEY) || '{}')} } catch (e) {}
+const KEY = 'ggoat1'; let S = {champs: {}, cur: null};
+try { S = {...S, ...JSON.parse(localStorage.getItem(KEY) || '{}')}; delete S.sound } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) {} };
 
 /* ---------- bracket: everything is replayed from the entry order and the list of picks, so undo is just "drop the last pick" ---------- */
@@ -31,11 +31,17 @@ const roundName = s => s === 2 ? 'The final' : s === 4 ? 'Semi-finals' : s === 8
 const CROWN = '<svg viewBox="0 0 132 92" aria-hidden="true"><path d="M10 26l28 24l28 -44l28 44l28 -24l-12 54H22Z" fill="#ecca8a"/><path d="M66 6l28 44l28 -24l-12 54H66Z" fill="#d9ab63"/><rect x="20" y="74" width="92" height="14" rx="5" fill="#f7e0b0"/><circle cx="66" cy="8" r="7" fill="#e39b80"/><circle cx="10" cy="26" r="6" fill="#93c4b8"/><circle cx="122" cy="26" r="6" fill="#93c4b8"/><circle cx="66" cy="60" r="8" fill="#a3566a"/></svg>';
 const CUP = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3h10v2h4v3a5 5 0 0 1-5 5a5 5 0 0 1-3 2v3h4v3H7v-3h4v-3a5 5 0 0 1-3-2a5 5 0 0 1-5-5V5h4Zm0 4H5v1a3 3 0 0 0 2 2.800Zm10 0v3.800A3 3 0 0 0 19 8V7Z"/></svg>';
 
-let ac;
-const note = (f, t = 0, d = .14, v = .09) => { if (!S.sound) return; try { ac ??= new AudioContext(); ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), at = ac.currentTime + t; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(v, at); g.gain.exponentialRampToValueAtTime(.0001, at + d); o.connect(g).connect(ac.destination); o.start(at); o.stop(at + d) } catch (e) {} };
-const sfx = {pick: () => { note(330); note(494, .07) }, round: () => [262, 330, 392].forEach((f, i) => note(f, i * .09, .2)), win: () => [392, 494, 587, 784, 988].forEach((f, i) => note(f, i * .12, .4))};
-const snd = () => { $('#snd').setAttribute('aria-pressed', S.sound); $('#snd').textContent = S.sound ? 'Sound on' : 'Sound off' };
-$('#snd').onclick = () => { S.sound = !S.sound; save(); snd(); sfx.pick() }; snd();
+/* the buttons under a match */
+const PIC = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const SIGN = {
+  undo: PIC('<path d="M8.500 5L4 9.500L8.500 14"/><path d="M4 9.500H14.500a5 5 0 0 1 0 10H9"/>'),
+  coin: PIC('<ellipse cx="12" cy="7" rx="7.500" ry="3.500"/><path d="M4.500 7v5c0 1.900 3.400 3.500 7.500 3.500s7.500-1.600 7.500-3.500V7M4.500 12v5c0 1.900 3.400 3.500 7.500 3.500s7.500-1.600 7.500-3.500v-5"/>'),
+  showb: PIC('<path d="M4 5h5v6H4M4 13h5v6H4M9 8h4v8H9M13 12h7"/>'),
+  quit: PIC('<path d="M10 4H5v16h5M14.500 8l4 4-4 4M18.500 12H9.500"/>'),
+  skip: PIC('<path d="M4 4l16 16M10 6.200A9.600 9.600 0 0 1 12 6c5 0 8.300 4 9.300 6a14 14 0 0 1-2.500 3.300M6.500 7.700A14 14 0 0 0 2.700 12c1 2 4.300 6 9.300 6a9.700 9.700 0 0 0 4.300-1M10 10.100a2.800 2.800 0 0 0 3.900 3.900"/>'),
+  about: PIC('<circle cx="12" cy="12" r="8.500"/><path d="M12 11.300v4.700M12 8h.01"/>')
+};
+for (const k of ['undo', 'coin', 'showb', 'quit']) $('#' + k).insertAdjacentHTML('afterbegin', SIGN[k]);
 
 /* ---------- shared pieces ---------- */
 const card = (it, attr) => `<button class="card" ${attr}>${art(it)}<span class="plate"><b>${esc(it.n)}</b><small>${esc(it.d)}</small></span></button>`;
@@ -192,16 +198,16 @@ function fight(sting) {
   const T = Math.log2(B.rounds[0].size); $('#seg').innerHTML = Array.from({length: T}, (_, k) => `<i style="--w:${k < r ? 100 : k === r ? (i - 1) / of * 100 : 0}%"></i>`).join('');
   mood(palOf(L.n, L.s)[2], palOf(R.n, R.s)[2]);
   const flat = x => PHOTOS[x.p] || /^[wxysqzg]/.test(ARENA.pics[x.p] || 'g');
-  $('#pit').className = 'pit' + (flat(L) && flat(R) ? ' flat' : '');
-  $('#pit').innerHTML = [L, R].map((x, k) => `<div class="side">${card(x, `data-pick="${k}" aria-label="${esc(x.n)}"`)}<div class="np"><button data-pick="${1 - k}" aria-label="I haven’t tried ${esc(x.n)}">Haven’t tried it</button>${x.open ? `<a href="${gameUrl(x.open)}" target="_blank" aria-label="About ${esc(x.n)}, opens a new tab">About the game</a>` : ''}</div></div>`).join('') + '<span class="vs" aria-hidden="true">VS</span>';
+  $('#pit').className = 'pit'; $('#play').classList.toggle('flat', !!(flat(L) && flat(R)));
+  $('#pit').innerHTML = [L, R].map((x, k) => `<div class="side">${card(x, `data-pick="${k}" aria-label="${esc(x.n)}"`)}<div class="np"><button data-pick="${1 - k}" aria-label="I haven’t tried ${esc(x.n)}">${SIGN.skip}Haven’t tried it</button>${x.open ? `<a href="${gameUrl(x.open)}" target="_blank" aria-label="About ${esc(x.n)}, opens a new tab">${SIGN.about}About the game</a>` : ''}</div></div>`).join('') + '<span class="vs" aria-hidden="true">VS</span>';
   $('#undo').disabled = !S.cur.hist; $('#live').textContent = `${L.n} against ${R.n}`; busy = false;
   for (const b of new Set(Object.values(bracket({...S.cur, hist: S.cur.hist + '0'}).next?.m || {}))) if (b && a.by[b]) { const t = document.createElement('div'); t.innerHTML = art(a.by[b]) }
-  if (sting) { const e = document.createElement('div'); e.className = 'sting'; e.innerHTML = `<b>${roundName(rd.size)}</b><span>${of === 1 ? 'Last pick. Make it count.' : of + ' matches'}</span>`; document.body.append(e); sfx.round(); setTimeout(() => e.remove(), calm ? 500 : 1350) }
+  if (sting) { const e = document.createElement('div'); e.className = 'sting'; e.innerHTML = `<b>${roundName(rd.size)}</b><span>${of === 1 ? 'Last pick. Make it count.' : of + ' matches'}</span>`; document.body.append(e); setTimeout(() => e.remove(), calm ? 500 : 1350) }
 }
 async function pick(k) {
   if (busy || !S.cur || $('#play').hidden || $('dialog[open]')) return; busy = true;
   const s = $$('#pit .side'), w = s[k], l = s[1 - k], was = B.next.r;
-  w.classList.add('win'); l.classList.add('lose'); l.style.setProperty('--r', k ? '-13deg' : '13deg'); $('#pit').classList.add('done'); sfx.pick();
+  w.classList.add('win'); l.classList.add('lose'); l.style.setProperty('--r', k ? '-13deg' : '13deg'); $('#pit').classList.add('done');
   if (!calm) for (let i = 0; i < 16; i++) { const e = document.createElement('i'), t = i / 16 * 6.28; e.className = 'spark'; e.style.cssText = `--x:${Math.cos(t) * (90 + Math.random() * 130)}px;--y:${Math.sin(t) * (90 + Math.random() * 130)}px;--c:${['#ecca8a', '#e39b80', '#93c4b8'][i % 3]}`; $('#pit').append(e) }
   S.cur.hist += k; save(); await wait(600); if (!S.cur || $('#play').hidden) return; const nb = bracket(S.cur); fight(nb.next && nb.next.r !== was);
 }
@@ -249,7 +255,7 @@ function showWon() {
   <div class="next"><h2>Where to next</h2><div class="grid">${next.map(tile).join('')}</div></div>`;
   crowdBox(); $('#re').onclick = () => setup(a.id); $('#vb').onclick = () => showBracket(a, b);
   $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(`${a.q}: my champion is ${w.n}. It beat ${beat[0][1]} in the final. What’s yours? ${location.origin + location.pathname}`); toast('Result copied.') } catch (x) { toast('Your browser blocked copying.') } };
-  $('#wh').focus({preventScroll: true}); $('#live').textContent = w.n + ' wins'; sfx.win(); confetti();
+  $('#wh').focus({preventScroll: true}); $('#live').textContent = w.n + ' wins'; confetti();
 }
 function confetti() {
   if (calm) return; $('#fx')?.remove(); const c = document.createElement('canvas'); c.id = 'fx'; document.body.append(c); const x = c.getContext('2d'), W = c.width = innerWidth, H = c.height = innerHeight, col = ['#ecca8a', '#e39b80', '#93c4b8', '#f7eddd', '#a3798f'];
@@ -267,7 +273,7 @@ function view(v, at) {
   else { $('#fx')?.remove(); mood('#6b4763', '#2f5d63'); showYear(); showGrid(); showShelf(); if (at === 'top') { land(''); scrollTo({top: 0, behavior: 'instant'}) } else if (at) land(at) }
   const h = v === 'home' ? (PAGE ? sec : '') : v; if (location.hash.slice(1) !== h) history.replaceState(null, '', h ? '#' + h : location.pathname + location.search);
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-arena],[data-first]'); if (!b) return; if (b.dataset.arena) setup(b.dataset.arena); else { sfx.pick(); begin(byId.gta, byId.gta.items.length, {pair: ['grand-theft-auto-vi', 'gta-san-andreas'], pick: b.dataset.first}) } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-arena],[data-first]'); if (!b) return; if (b.dataset.arena) setup(b.dataset.arena); else { begin(byId.gta, byId.gta.items.length, {pair: ['grand-theft-auto-vi', 'gta-san-andreas'], pick: b.dataset.first}) } });
 function route() {
   const h = location.hash.slice(1), g = /^arenas-(\w\w)$/.exec(h), k = g ? g[1] : h === 'arenas' || h === 'every' ? 'all' : AT[h];
   /* old links to the front page still work */
