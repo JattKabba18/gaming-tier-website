@@ -121,7 +121,7 @@ $('#yrs').onclick = e => { const b = e.target.closest('button'); if (b) { year =
 
 const GROUPS = [['all', 'All'], ['fr', 'Franchises'], ['lo', 'Maps, guns and gear'], ['he', 'Heroes and villains'], ['ge', 'Genres'], ['al', 'All time'], ['ye', 'By year']];
 const HASH = {all: 'every', fr: 'franchises', lo: 'gear', he: 'characters', ge: 'genres', al: 'all-time', ye: 'by-year'}, AT = Object.fromEntries(Object.entries(HASH).map(([k, v]) => [v, k]));
-let group = 'all', sec = '';
+let group = 'all', sec = '', whole = false;
 const FRONT = ['gta', 'cod', 'wz-maps', 'wz-guns', 'all-time', 'cod-guns', 'protagonists', 'genre-s', 'consoles', 'souls', 'lol-champs', 'villains', 'val-agents', 'genre-r', 'val-maps', 'cs-guns', 'cod-maps', 'gta-heroes', 'football', 'fn-drops'];
 function showGrid() {
   const q = PAGE ? $('#q').value.trim().toLowerCase() : '', sq = slug(q);
@@ -130,10 +130,11 @@ function showGrid() {
   if (q) L.sort((a, b) => b.q.toLowerCase().includes(q) - a.q.toLowerCase().includes(q) || a.items.length - b.items.length); else if (group === 'all') L.sort((a, b) => rank(a) - rank(b));
   if (PAGE) $('#gh').textContent = group === 'all' ? 'Every arena' : GROUPS.find(g => g[0] === group)[1];
   if (PAGE) $('#chips').innerHTML = GROUPS.map(([k, n]) => `<button data-g="${k}" aria-pressed="${k === group}">${n}</button>`).join('');
-  const cap = PAGE ? 999 : 8;
-  $('#grid').innerHTML = L.slice(0, cap).map(tile).join('') + '' || `<div class="none glass"><p>Nothing here matches “${esc(q)}”. Try a game, a map or a character.</p></div>`;
+  const cap = !PAGE ? 8 : q || group !== 'all' || whole ? 999 : 12;
+  $('#grid').innerHTML = L.slice(0, cap).map(tile).join('') + (PAGE && L.length > cap ? `<button class="btn all" id="whole">Show all ${L.length} arenas</button>` : '') || `<div class="none glass"><p>Nothing here matches “${esc(q)}”. Try a game, a map or a character.</p></div>`;
 }
 if (PAGE) $('#chips').onclick = e => { const b = e.target.closest('button'); if (b) { group = b.dataset.g; const x = $('#chips').scrollLeft; sec = HASH[group]; history.replaceState(null, '', '#' + sec); showGrid(); $('#chips').scrollLeft = x } };
+$('#grid').addEventListener('click', e => { if (e.target.id === 'whole') { whole = true; showGrid(); $$('#grid .ar')[12]?.focus({preventScroll: true}) } });
 let qt; if (PAGE) $('#q').oninput = () => { clearTimeout(qt); qt = setTimeout(showGrid, 130) };
 
 let counts = null;
@@ -252,13 +253,20 @@ function confetti() {
 }
 
 /* ---------- moving between views ---------- */
+/* go to a section and stay on it while pictures and lists above it are still filling in, unless the visitor takes over */
+let landing = 0;
+function land(id) {
+  const me = ++landing, until = performance.now() + 2500, stop = () => { landing++; ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(k => removeEventListener(k, stop)) };
+  ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(k => addEventListener(k, stop, {passive: true}));
+  const f = () => { if (me !== landing) return; const e = document.getElementById(id); if (e && e.offsetParent) e.scrollIntoView({behavior: 'instant', block: 'start'}); if (performance.now() < until) requestAnimationFrame(f); else stop() }; f();
+}
 let now = '';
 function view(v, at) {
   if (v === 'play' && !S.cur || v === 'won' && !last) v = 'home';
   for (const k of ['home', 'play', 'won']) $('#' + k).hidden = k !== v; $('footer').hidden = v === 'play';
   if (now !== v || v !== 'home') scrollTo({top: 0, behavior: 'instant'}); now = v;
   if (v === 'play') fight(!S.cur.hist); else if (v === 'won') showWon();
-  else { $('#fx')?.remove(); mood('#6b4763', '#2f5d63'); showYear(); showGrid(); showShelf(); if (at) $('#' + at).scrollIntoView() }
+  else { $('#fx')?.remove(); mood('#6b4763', '#2f5d63'); showYear(); showGrid(); showShelf(); if (at) land(at) }
   const h = v === 'home' ? (PAGE ? sec : '') : v; if (location.hash.slice(1) !== h) history.replaceState(null, '', h ? '#' + h : location.pathname + location.search);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-arena],[data-first]'); if (!b) return; if (b.dataset.arena) setup(b.dataset.arena); else { sfx.pick(); begin(byId.gta, byId.gta.items.length, {pair: ['grand-theft-auto-vi', 'gta-san-andreas'], pick: b.dataset.first}) } });
