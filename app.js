@@ -155,7 +155,7 @@ function setup(id) {
     ${opts.length > 1 ? `<div class="sizes" role="group" aria-label="Bracket size">${opts.map(s => `<button data-size="${s}" aria-pressed="${s === size}"><b>${s === n ? 'All ' + n : s}</b><small>${s - 1} picks</small></button>`).join('')}</div>` : ''}
     <p>${size === n ? `All ${n} go in, shuffled into a fresh bracket.` : a.year ? `The ${size} biggest names of ${a.year} go in.` : `${size} drawn at random from ${n}, so every run is different.`}</p>
     <div class="row"><button class="btn main" id="go">Start ${size - 1} picks</button>${S.cur?.id === id ? '<button class="btn" id="resume">Carry on where I left off</button>' : ''}</div>
-    <ul class="mini">${a.items.slice(0, 48).map(i => `<li>${art(i, 1)}<small>${esc(i.n)}</small></li>`).join('')}</ul>${n > 48 ? `<p class="soft">And ${n - 48} more.</p>` : ''}</div></div>`;
+    <ul class="mini">${a.items.slice(0, 48).map(i => `<li>${art(i, 1)}<small>${esc(i.n)}</small></li>`).join('')}</ul>${n > 48 ? `<p class="soft">And ${n - 48} more.</p>` : ''}${/^(val|lol)-/.test(id) ? '<p class="soft" style="font-size:14px">GGOAT was created under Riot Games’ “Legal Jibber Jabber” policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.</p>' : ''}</div></div>`;
   };
   d.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.size) { size = +b.dataset.size; draw(); $(`[data-size="${size}"]`, d).focus() } else if (b.id === 'go') { d.close(); begin(a, size) } else if (b.id === 'resume') { d.close(); view('play') } };
   draw(); if (!d.open) d.showModal(); $('#go').focus({preventScroll: true}); $('.sheet', d).scrollTop = 0;

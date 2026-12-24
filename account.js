@@ -4,7 +4,7 @@
 {
 const C = window.CONFIG || {}, cloud = /^https:\/\/[\w.-]+$/.test((C.supabaseUrl || '').replace(/\/$/, '')) && !!C.supabaseKey && !/^sb_secret_/.test(C.supabaseKey);
 const KEY = 'ggoat-me', now = () => new Date().toISOString(), uid = () => crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
-const blank = () => ({reviews: {}, shelf: {}, lists: [], loadouts: []});
+const blank = () => ({reviews: {}, shelf: {}, lists: [], loadouts: [], feedback: [], votes: {}});
 let D = blank(); try { D = {...D, ...JSON.parse(localStorage.getItem(KEY) || '{}')} } catch (e) {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(D)) } catch (e) { throw new Error('Your browser is blocking storage, so this couldn’t be saved.') } };
 const bus = new Set(), tell = () => bus.forEach(f => f());
@@ -19,13 +19,14 @@ async function who(s) {
 }
 /* what someone made before signing in moves into their account */
 async function moveIn() {
-  const L = {r: Object.values(D.reviews), s: Object.values(D.shelf), l: D.lists, o: D.loadouts}; if (!L.r.length && !L.s.length && !L.l.length && !L.o.length) return;
+  const L = {r: Object.values(D.reviews), s: Object.values(D.shelf), l: D.lists, o: D.loadouts, f: D.feedback}; if (!L.r.length && !L.s.length && !L.l.length && !L.o.length && !L.f.length) return;
   try {
     if (L.r.length) await must(sb.from('reviews').upsert(L.r.map(({game, name, cover, rating, body, spoiler}) => ({user_id: me.id, game, name, cover, rating, body, spoiler})), {onConflict: 'user_id,game', ignoreDuplicates: true}));
     if (L.s.length) await must(sb.from('shelf').upsert(L.s.map(({game, name, cover, status}) => ({user_id: me.id, game, name, cover, status})), {onConflict: 'user_id,game', ignoreDuplicates: true}));
     D.reviews = {}; D.shelf = {}; keep();
     while (D.lists.length) { const l = D.lists[0], n = await must(sb.from('lists').insert({title: l.title, note: l.note}).select('id').single()); if (l.items.length) await must(sb.from('list_items').insert(l.items.map(i => ({list_id: n.id, ...slim(i)})))); D.lists.shift(); keep() }
     if (L.o.length) await must(sb.from('loadouts').insert(L.o.map(({game, name, cover, title, slots, note}) => ({game, name, cover, title, slots, note})))); D.loadouts = []; keep();
+    if (L.f.length) await must(sb.from('feedback').insert(L.f.map(({kind, title, body}) => ({kind, title, body})))); D.feedback = []; D.votes = {}; keep();
     toast('What you saved on this device is now in your account.');
   } catch (e) { toast('Some things saved on this device haven’t moved to your account yet.') }
 }
@@ -90,6 +91,11 @@ const A = window.ACC = {
   async loadouts({game, user, limit = 60} = {}) { await ready; if (!sb) return byDate(D.loadouts.filter(l => !game || l.game === game).map(mineRow)); let q = sb.from('loadouts').select(withName).order('updated', {ascending: false}).limit(limit); if (game) q = q.eq('game', game); if (user) q = q.eq('user_id', user); return flat(await must(q)) },
   async saveLoadout(g, {id, title, slots, note}) { const r = {...slim(g), title: title.trim(), slots, note: note.trim(), updated: now()}; if (sb) await must(id ? sb.from('loadouts').update(r).eq('id', id) : sb.from('loadouts').insert(r)); else { const l = D.loadouts.find(l => l.id === id); if (l) Object.assign(l, r); else D.loadouts.push({...r, id: uid()}); keep() } tell() },
   async dropLoadout(id) { if (sb) await must(sb.from('loadouts').delete().eq('id', id)); else { D.loadouts = D.loadouts.filter(l => l.id !== id); keep() } tell() },
+  /* the feedback board. mine = this person gave it a point */
+  async feedback() { await ready; if (cloud && !sb) throw new Error('Feedback didn’t load. Reload the page.'); if (!sb) return D.feedback.map(f => ({...f, by: 'You', user_id: 'me', mine: !!D.votes[f.id], points: D.votes[f.id] ? 1 : 0})); const q = s => sb.from('feedback').select('*,profiles!feedback_user_id_fkey(username),feedback_votes(user_id)').order(s, {ascending: false}).limit(400), [a, b] = await Promise.all([must(q('points')), must(q('created'))]); return [...new Map([...a, ...b].map(f => [f.id, f])).values()].map(({profiles, feedback_votes, ...f}) => ({...f, by: profiles?.username || 'player', mine: feedback_votes.length > 0})) },
+  async saveFeedback({id, kind, title, body}) { const r = {kind, title, body}; if (sb) await must(id ? sb.from('feedback').update(r).eq('id', id) : sb.from('feedback').insert(r)); else { const f = D.feedback.find(f => f.id === id); if (f) Object.assign(f, r); else D.feedback.push({...r, id: uid(), status: 'open', created: now()}); keep() } },
+  async dropFeedback(id) { if (sb) await must(sb.from('feedback').delete().eq('id', id)); else { D.feedback = D.feedback.filter(f => f.id !== id); delete D.votes[id]; keep() } },
+  async vote(id, on) { if (sb) await must(on ? sb.from('feedback_votes').upsert({post: id, user_id: me.id}, {onConflict: 'post,user_id', ignoreDuplicates: true}) : sb.from('feedback_votes').delete().eq('post', id).eq('user_id', me.id)); else { if (on) D.votes[id] = 1; else delete D.votes[id]; keep() } },
   async report(kind, target, reason) { const {error} = await sb.from('reports').insert({kind, target, reason}); if (error && !/duplicate/.test(error.message)) throw new Error('The report wasn’t sent. Try again.') },
 
   /* arena champions: {arena: pick} */

@@ -32,10 +32,12 @@ const top = document.createElement('div'); top.innerHTML = `<div class="back" ar
   <button class="burger" id="burger" aria-expanded="false" aria-controls="nav" aria-label="Menu">${ICON.burger}</button>
 </div></div></header>`;
 document.body.prepend(...top.childNodes);
-const foot = document.createElement('footer'); foot.innerHTML = `<div class="wrap foot"><a class="brand" href="./">${LOGO}<span style="display:inline">GGOAT</span></a><div>
-<nav aria-label="Footer"><a href="games.html">All games</a><a href="./#arenas">Arenas</a><a href="news.html">News and esports</a><a href="community.html">Community</a><a href="profile.html">My games</a><button id="credits">Picture credits</button></nav>
-<p>Game details, covers and character pictures come from <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB.com</a>. Game names and artwork belong to their owners.</p>
-<p>GGOAT was created under Riot Games’ “Legal Jibber Jabber” policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.</p></div></div>`;
+const foot = document.createElement('footer'), COLS = {
+  Explore: [['All games', 'games.html'], ['Arenas', './#arenas'], ['News and esports', 'news.html'], ['Community', 'community.html'], ['My space', 'profile.html']],
+  Discover: [['Top rated', 'games.html?sort=rating'], ['New releases', 'games.html?sort=new'], ['Coming soon', 'games.html?show=soon'], ['Game of the year', './#years'], ['World events', 'news.html#events']],
+  'Get involved': [['Feedback', 'feedback.html'], ['Changelog', 'changelog.html'], ['Discord']],
+  Legal: [['Terms and conditions', 'terms.html'], ['Privacy policy', 'privacy.html'], ['Copyright and credits', 'credits.html'], ['Cookie settings']]}; /* no address yet = shown as coming soon */
+foot.innerHTML = `<div class="wrap"><div class="foot"><div class="fabout"><a class="brand" href="./">${LOGO}<span style="display:inline">GGOAT</span></a><p>Crown the greatest games, two at a time. Keep track of what you play, and find what to play next.</p></div>${Object.entries(COLS).map(([t, L]) => `<nav aria-label="${t}"><h2>${t}</h2>${L.map(([n, u]) => u ? `<a href="${u}">${n}</a>` : `<span>${n} <i>Soon</i></span>`).join('')}</nav>`).join('')}</div><div class="fend"><span>© 2026 GGOAT</span><button id="totop">Back to top</button></div></div>`;
 document.body.append(foot);
 
 /* menus */
@@ -64,7 +66,7 @@ window.gameCard = g => `<a class="gc" href="${gameUrl(g.s)}"><span class="pic"><
 window.toast = t => { $('.toast')?.remove(); const e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); e.textContent = t; document.body.append(e); setTimeout(() => e.remove(), 3600) };
 /* one dialog reused for every form; returns it once it is open */
 window.sheet = (title, body, width) => { let d = $('#sheet'); if (!d) { d = document.createElement('dialog'); d.id = 'sheet'; document.body.append(d) } if (d.open) d.close(); d.style.setProperty('--dw', width || '640px'); d.innerHTML = `<div class="sheet"><div class="bd"><div class="hd"><h2>${esc(title)}</h2><button class="x" data-close aria-label="Close">${ICON.x}</button></div>${body}</div></div>`; d.showModal(); return d };
-$('#credits').onclick = async () => { if (!window.PHOTOS) await new Promise(r => { const s = document.createElement('script'); s.src = 'photos.js'; s.onload = r; document.body.append(s) }); const seen = new Set(); sheet('Picture credits', `<p>Pictures of guns, maps, cars and characters are from the games themselves and belong to their publishers. They load from Activision’s Call of Duty sites, Steam, PUBG’s and Riot’s public art, Blizzard, the PokéAPI project, Fortnite-API, Fortnite.GG, CODMunity, FiveM’s vehicle list, Fextralife, the Minecraft, Apex Legends, PUBG and Smash wikis, and Grand Theft Wiki.</p><p>The console photos come from Wikimedia Commons. They were cropped and resized, and cropped versions of Share Alike photos keep the same licence.</p><ul style="font-size:15px;line-height:1.75">${Object.values(PHOTOS).filter(p => !seen.has(p.t) && seen.add(p.t)).map(p => `<li><a target="_blank" rel="noopener" style="color:var(--sea)" href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(p.t.replace(/ /g, '_'))}">${esc(p.t.replace(/\.\w+$/, ''))}</a> ${p.a ? 'by ' + esc(p.a) + ', ' : ''}${esc(p.l)}</li>`).join('')}</ul>`, '760px') };
+$('#totop').onclick = () => scrollTo({top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
 /* rows that run off the side have no scroll bar: grab them with the mouse, or swipe on a touch screen */
 {
 const ROWS = '.strip,.yrs,.tabs,.shots,.brk,.jump'; let g = null, slid = false, glide = 0;

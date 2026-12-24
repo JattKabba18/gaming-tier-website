@@ -1,4 +1,4 @@
--- GGOAT accounts, reviews, game lists, loadouts and arena champions.
+-- GGOAT accounts, reviews, game lists, loadouts, arena champions and feedback.
 -- Paste all of this into Supabase > SQL Editor and press Run. It is safe to run again after an update.
 
 create table if not exists public.profiles (
@@ -170,3 +170,53 @@ create or replace view public.arena_counts with (security_invoker = true) as
 create or replace view public.game_scores with (security_invoker = true) as
   select game, round(avg(rating), 1)::float as score, count(*)::int as reviews from public.reviews group by game;
 grant select on public.arena_counts, public.game_scores to anon, authenticated;
+
+-- The feedback board. People can add and edit their own posts and give one point to each.
+-- Only you change the status: Supabase > Table Editor > feedback > status (open, planned, doing, done or closed).
+create table if not exists public.feedback (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() constraint feedback_user_id_fkey references public.profiles (id) on delete cascade,
+  kind text not null check (kind in ('suggestion', 'bug', 'idea', 'content', 'other')),
+  title text not null check (char_length(title) between 5 and 100),
+  body text not null default '' check (char_length(body) <= 2000),
+  status text not null default 'open' check (status in ('open', 'planned', 'doing', 'done', 'closed')),
+  points int not null default 0,
+  created timestamptz not null default now()
+);
+create index if not exists feedback_top on public.feedback (points desc);
+create index if not exists feedback_new on public.feedback (created desc);
+create index if not exists feedback_user on public.feedback (user_id);
+create table if not exists public.feedback_votes (
+  post uuid not null references public.feedback (id) on delete cascade,
+  user_id uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  primary key (post, user_id)
+);
+create index if not exists feedback_votes_user on public.feedback_votes (user_id);
+alter table public.feedback enable row level security;
+alter table public.feedback_votes enable row level security;
+drop policy if exists "read" on public.feedback;
+create policy "read" on public.feedback for select using (true);
+drop policy if exists "own" on public.feedback;
+create policy "own" on public.feedback for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+-- Nobody can see who gave a point, only the total.
+drop policy if exists "own" on public.feedback_votes;
+create policy "own" on public.feedback_votes for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+revoke all on public.feedback, public.feedback_votes from anon, authenticated;
+grant select on public.feedback, public.feedback_votes to anon, authenticated;
+grant insert (kind, title, body), update (kind, title, body), delete on public.feedback to authenticated;
+grant insert (post, user_id), delete on public.feedback_votes to authenticated;
+create or replace function public.count_points() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'INSERT' then update public.feedback set points = points + 1 where id = new.post;
+  else update public.feedback set points = points - 1 where id = old.post; end if;
+  return null;
+end $$;
+revoke all on function public.count_points() from public, anon, authenticated;
+drop trigger if exists points on public.feedback_votes;
+create trigger points after insert or delete on public.feedback_votes for each row execute function public.count_points();
+drop trigger if exists cap on public.feedback;
+create trigger cap before insert on public.feedback for each row execute function public.cap_rows(100);
+drop trigger if exists cap on public.feedback_votes;
+create trigger cap before insert on public.feedback_votes for each row execute function public.cap_rows(5000);
+alter table public.reports drop constraint if exists reports_kind_check;
+alter table public.reports add constraint reports_kind_check check (kind in ('review', 'loadout', 'list', 'feedback'));

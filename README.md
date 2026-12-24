@@ -38,11 +38,16 @@ Until you do this, reviews, lists and loadouts work but are saved only in each v
 
 ## 4. Looking after it
 
-- **Reports:** people can report a review, loadout or list. Read them in Supabase under **Table Editor > reports**, and delete the row they point to if it breaks your rules.
+- **Feedback:** posts are in **Table Editor > feedback**. Change `status` to `planned`, `doing`, `done` or `closed` and it shows on the board.
+- **Reports:** people can report a review, loadout, list or feedback post. Read them in Supabase under **Table Editor > reports**, and delete the row they point to if it breaks your rules.
 - **Removing someone:** delete them under **Authentication > Users**. Everything they wrote goes with them.
 - **Free plan:** Supabase can pause a free project that nobody uses for a while. Open the dashboard and press **Restore** to bring it back.
 - **Scheduled publishing:** GitHub pauses it after 60 days without activity. Press **Enable workflow** in the Actions tab.
 - **Your own domain:** add it under **Settings > Pages**, then update the addresses in step 3 above.
+
+## Legal pages, changelog and footer
+
+`terms.html`, `privacy.html` and `credits.html` are plain pages: edit the text and the date at the top. Put an email address in `contact` in `config.js` so people can reach you privately. Add news to the top of `changelog.js`. The footer links are in `shell.js` under `COLS`: give Discord or Cookie settings an address and the "Soon" label goes away. Keep Riot's notice on the credits page and on arenas that use Riot art, because its policy asks for it.
 
 ## Credits
 
