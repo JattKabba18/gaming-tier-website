@@ -44,7 +44,7 @@ async function start() {
   try { const r = await fetch('data/now.json', {cache: 'no-cache'}); if (r.ok) D = await r.json() } catch {}
   M.innerHTML = `${D.at ? '' : none('The live parts of this page didn’t load. Reload to try again. Events and players are below.')}${Object.values(IDS).map(i => `<section id="${i}"></section>`).join('')}`;
   Object.keys(PART).forEach(draw); Object.entries(GRID).forEach(([k, g]) => onCols($('#' + IDS[k]), g, () => draw(k))); if (!D.at) ['news', 'streams', 'coming-up'].forEach(i => { $('#' + i).hidden = true });
-  const go = () => { const e = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (e) e.scrollIntoView() }; go(); addEventListener('load', go, {once: true});
+  const go = () => { const e = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (e) land(e.id) }; go(); addEventListener('hashchange', go);
   M.addEventListener('click', e => {
     const b = e.target.closest('[data-set],[data-more],[data-all],[data-watch]'); if (!b) return; const d = b.dataset;
     if (d.watch) return watch(b);

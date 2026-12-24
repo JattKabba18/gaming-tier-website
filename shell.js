@@ -63,6 +63,14 @@ window.fillTo = (n, c) => Math.ceil(n / c) * c;
 window.whole = (n, c) => n > c ? n - n % c : n;
 window.onCols = (box, cls, f) => { let c = 0; new ResizeObserver(() => { if (!box.clientWidth) return; const n = cols(box, cls); if (c && n !== c) f(); c = n }).observe(box) };
 
+/* go to a section and stay on it while pictures and lists above it are still filling in, unless the visitor takes over */
+let landing = 0;
+window.land = id => {
+  const me = ++landing; if (!id) return; const until = performance.now() + 2500, stop = () => { landing++; ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(k => removeEventListener(k, stop)) };
+  ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(k => addEventListener(k, stop, {passive: true}));
+  const f = () => { if (me !== landing) return; const e = document.getElementById(id); if (e && e.offsetParent) e.scrollIntoView({behavior: 'instant', block: 'start'}); if (performance.now() < until) requestAnimationFrame(f); else stop() }; f();
+};
+
 /* the library, fetched once and only when something needs it */
 let libP; window.library = () => libP ??= fetch('data/library.json').then(r => { if (!r.ok) throw 0; return r.json() }).then(d => {
   d.games = d.games.map(([s, n, t, c, r, v, g, p, th, h]) => ({s, n, t, c, r, v, g, p, th, h, y: t ? new Date(t * 1000).getUTCFullYear() : 0, k: slug(n).replace(/-/g, ' ')})); d.by = new Map(d.games.map(g => [g.s, g])); return d }).catch(e => { libP = null; throw new Error('The game library didn’t load. Check your connection and reload the page.') });
