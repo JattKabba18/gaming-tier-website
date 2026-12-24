@@ -127,3 +127,9 @@ select.field option:hover,select.field option:focus-visible{background:rgba(255,
 select.field option[value="-"]{margin-top:17px;overflow:visible;position:relative}select.field option[value="-"]::before{content:"";position:absolute;left:0;right:0;top:-9px;border-top:1px solid rgba(255,240,215,.14)}
 }
 .menu a[aria-current]{color:var(--gold);font-weight:650}
+/* pop-ups scroll without a bar: the title and close button stay in place, and the bottom edge fades while there is more to see */
+.sheet{scrollbar-width:none;overscroll-behavior:contain}.sheet::-webkit-scrollbar{display:none}
+@supports(animation-timeline:scroll()){
+.sheet .bd>.hd{position:sticky;top:0;z-index:4;margin:-22px -24px 0;padding:22px 24px 12px;animation:hdon 1s linear both;animation-timeline:scroll(nearest);animation-range:0 40px}@keyframes hdon{from{background:transparent;box-shadow:none}to{background:#3f4557;box-shadow:0 10px 24px rgba(10,16,24,.35)}}
+.sheet::after{content:"";display:block;position:sticky;bottom:0;height:64px;margin-top:-64px;pointer-events:none;z-index:3;background:linear-gradient(transparent,#26343f);opacity:0;animation:more 1s linear both;animation-timeline:scroll(nearest);animation-range:calc(100% - 70px) 100%}@keyframes more{from{opacity:1}to{opacity:0}}
+}
