@@ -19,7 +19,7 @@ const top = document.createElement('div'); top.innerHTML = `<div class="back" ar
     <div><button aria-expanded="false" data-menu>Arenas ${ICON.down}</button><div class="menu" hidden>
       <a href="./#arenas">Every arena</a><a href="./#years">Game of the year</a><a href="./#arenas-fr">Franchises</a><a href="./#arenas-lo">Maps, guns and gear</a><a href="./#arenas-he">Heroes and villains</a><a href="./#arenas-ge">Genres</a><a href="./#arenas-al">All time</a><a href="./#champions">My champions</a></div></div>
     <div><button aria-expanded="false" data-menu${cur('news')}>News and esports ${ICON.down}</button><div class="menu" hidden>
-      <a href="news.html#news">Latest news</a><a href="news.html#streams">Live streams</a><a href="news.html#coming-up">Coming up on air</a><a href="news.html#events">World events</a><a href="news.html#players">Famous players</a></div></div>
+      <a href="news.html#news">Latest news</a><a href="news.html#streams">Live streams</a><a href="news.html#coming-up">Schedules and results</a><a href="news.html#events">World events</a><a href="news.html#players">Famous players</a></div></div>
     <a href="community.html"${cur('community')}>Community</a>
   </nav>
   <div class="seek" role="search">${ICON.seek}<input id="seek" type="search" placeholder="Search games" autocomplete="off" aria-label="Search games"><div class="hits" id="hits" hidden></div></div>

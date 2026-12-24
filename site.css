@@ -95,6 +95,7 @@ label.f{display:grid;gap:6px;font-weight:600}textarea.field{min-height:130px;res
 .toast{position:fixed;left:50%;bottom:24px;z-index:99;transform:translateX(-50%);max-width:calc(100vw - 32px);padding:13px 20px;border-radius:14px;background:var(--ink);color:#22303a;font-weight:600;box-shadow:0 18px 40px rgba(6,10,16,.5);animation:rise .25s}
 
 /* what people write */
+#notes{position:fixed;z-index:60;right:var(--side);bottom:20px;display:grid;gap:12px;width:min(420px,calc(100vw - var(--side)*2));max-height:calc(100dvh - 40px);overflow-y:auto}.note1{display:flex;gap:16px;align-items:flex-start;padding:14px;border-radius:20px;background:rgba(38,48,62,.96)}.note1 img{width:72px;height:96px;object-fit:cover;border-radius:11px;flex:none}.note1 div{flex:1;min-width:0}.note1 b{display:block;font:750 24px/1.1 var(--show);overflow-wrap:anywhere}.note1 span{display:block;margin:5px 0 12px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:16px}
 .post{border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px;background:linear-gradient(140deg,rgba(255,244,226,.13),rgba(255,244,226,.05));border:1px solid var(--line)}
 .post .who{display:flex;gap:11px;align-items:center}.post .who a{font-weight:650;text-decoration:none}.post .who a:hover{text-decoration:underline}.post .who small{display:block;color:var(--soft);font-size:14px}
