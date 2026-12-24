@@ -56,7 +56,7 @@ library().then(L => {
 
 /* ---------- the endless row of new games: one card in focus in the middle, everything drifting slowly to the left ---------- */
 function reel(G) {
-  const el = $('#reel'), SPEED = 26, ARROW = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const el = $('#reel'), STAY = 2000, GLIDE = 550, ARROW = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   let W, step, n, cards, pos = 0, vel = 0, to = null, drag = null, over = false, seen = false, play = !calm, last = 0, raf = 0, moved = false, rest = 0;
   const wrap = (v, m) => ((v % m) + m) % m;
   function build() {
@@ -77,9 +77,10 @@ function reel(G) {
   function tick(t) {
     const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
     if (!drag) {
-      if (to !== null) { const r = to - pos; pos += r * Math.min(1, dt * 7); if (Math.abs(r) < .4) { pos = to; to = null } }
+      if (to !== null) { const r = to - pos; pos += r * Math.min(1, dt * 8); if (Math.abs(r) < .4) { pos = to; to = null } }
       else if (Math.abs(vel) > 14) { pos += vel * dt; vel *= Math.exp(-dt * 3.2) }
-      else { vel = 0; if (play && !over && t > rest) { const f = Math.abs(wrap(pos / step + .5, 1) - .5) * 2; pos += SPEED * (.4 + 1.3 * f) * dt /* lingers on each card as it reaches the middle */ } }
+      else { vel = 0; const i = Math.round(pos / step); /* stay on one card, then glide to the next */
+        if (Math.abs(pos - i * step) > .5) { to = i * step; rest = Math.max(rest, t + STAY + GLIDE) } else if (play && !over && t > rest) { to = (i + 1) * step; rest = t + STAY + GLIDE } }
     }
     place(); raf = seen ? requestAnimationFrame(tick) : 0;
   }

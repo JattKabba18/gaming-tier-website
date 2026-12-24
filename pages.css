@@ -48,3 +48,4 @@
 .ltab{border-radius:18px;padding:6px 18px;max-width:760px}.ltab table{width:100%;border-collapse:collapse}.ltab th,.ltab td{padding:10px 6px;text-align:center;font-weight:500}.ltab th:first-child{text-align:left}.ltab thead th{color:var(--soft);font-size:14px}.ltab tbody tr{border-top:1px solid var(--line)}.yes{color:var(--gold);font-weight:800}.no{opacity:.4}
 @media(max-width:620px){.count{padding:13px 16px;margin-bottom:18px}.count>div{width:100%;grid-template-columns:repeat(4,1fr)}.ltab{padding:4px 12px}}
 .count{margin-top:calc(100px - clamp(300px,42vw,620px) + clamp(170px,26vw,420px));margin-bottom:clamp(20px,4vw,60px)}.count:not(#count){width:fit-content;max-width:100%}
+.wrap:has(>.count){display:flow-root}
