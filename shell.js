@@ -18,9 +18,9 @@ const top = document.createElement('div'); top.innerHTML = `<div class="back" ar
       <section><strong>Platforms</strong>${[['PC', 'PC'], ['PS5', 'PlayStation 5'], ['Xbox Series X|S', 'Xbox Series X|S'], ['Switch 2', 'Switch 2']].map(([v, n]) => `<a href="games.html?platform=${encodeURIComponent(v)}">${n}</a>`).join('')}</section></div>
       <section><strong>Genres</strong>${['Shooter', 'Role-playing', 'Adventure', 'Racing', 'Fighting', 'Sport', 'Platform', 'Strategy', 'Indie', 'Simulator'].map(g => `<a href="games.html?genre=${encodeURIComponent(g)}">${g === 'Sport' ? 'Sports' : g === 'Platform' ? 'Platformers' : g}</a>`).join('')}</section></div></div>
     <div><button aria-expanded="false" data-menu>Arenas ${ICON.down}</button><div class="menu" hidden>
-      <section><a href="./#arenas">Every arena</a><a href="./#years">Game of the year</a><a href="./#arenas-al">All time</a></section>
-      <section><a href="./#arenas-fr">Franchises</a><a href="./#arenas-ge">Genres</a><a href="./#arenas-he">Heroes and villains</a><a href="./#arenas-lo">Maps, guns and gear</a></section>
-      <section><a href="./#champions">My champions</a></section></div></div>
+      <section><a href="arenas.html#every">Every arena</a><a href="arenas.html#years">Game of the year</a><a href="arenas.html#all-time">All time</a></section>
+      <section><a href="arenas.html#franchises">Franchises</a><a href="arenas.html#genres">Genres</a><a href="arenas.html#characters">Heroes and villains</a><a href="arenas.html#gear">Maps, guns and gear</a></section>
+      <section><a href="arenas.html#quiz">Game quiz</a><a href="arenas.html#champions">My champions</a></section></div></div>
     <div><button aria-expanded="false" data-menu>News and esports ${ICON.down}</button><div class="menu" hidden>
       <section><a href="news.html#news">Latest news</a><a href="news.html#streams">Live streams</a></section>
       <section><a href="news.html#coming-up">Schedules and results</a><a href="news.html#events">World events</a></section>
@@ -33,8 +33,8 @@ const top = document.createElement('div'); top.innerHTML = `<div class="back" ar
 </div></div></header>`;
 document.body.prepend(...top.childNodes);
 const foot = document.createElement('footer'), COLS = {
-  Explore: [['All games', 'games.html'], ['Arenas', './#arenas'], ['News and esports', 'news.html'], ['Community', 'community.html'], ['My space', 'profile.html']],
-  Discover: [['Top rated', 'games.html?sort=rating'], ['New releases', 'games.html?sort=new'], ['Coming soon', 'games.html?show=soon'], ['Game of the year', './#years'], ['World events', 'news.html#events']],
+  Explore: [['All games', 'games.html'], ['Arenas', 'arenas.html'], ['Game quiz', 'arenas.html#quiz'], ['News and esports', 'news.html'], ['Community', 'community.html'], ['My space', 'profile.html']],
+  Discover: [['Top rated', 'games.html?sort=rating'], ['New releases', 'games.html?sort=new'], ['Coming soon', 'games.html?show=soon'], ['Game of the year', 'arenas.html#years'], ['World events', 'news.html#events']],
   'Get involved': [['Feedback', 'feedback.html'], ['Changelog', 'changelog.html'], ['Discord']],
   Legal: [['Terms and conditions', 'terms.html'], ['Privacy policy', 'privacy.html'], ['Copyright and credits', 'credits.html'], ['Cookie settings']]}; /* no address yet = shown as coming soon */
 foot.innerHTML = `<div class="wrap"><div class="foot"><div class="fabout"><a class="brand" href="./">${LOGO}<span style="display:inline">GGOAT</span></a><p>Crown the greatest games, two at a time. Keep track of what you play, and find what to play next.</p></div>${Object.entries(COLS).map(([t, L]) => `<nav aria-label="${t}"><h2>${t}</h2>${L.map(([n, u]) => u ? `<a href="${u}">${n}</a>` : `<span>${n} <i>Soon</i></span>`).join('')}</nav>`).join('')}</div><div class="fend"><span>© 2026 GGOAT</span><button id="totop">Back to top</button></div></div>`;
@@ -105,7 +105,7 @@ const mark = () => {
   const menu = n => $$('[data-menu]', nav).find(b => b.textContent.trim().startsWith(n)), inside = (b, f) => $$('a', b.nextElementSibling).find(a => f(new URL(a.href)));
   if (here === 'games') { if (['sort', 'genre', 'platform', 'theme', 'year', 'score', 'show'].some(k => q.get(k))) { top = menu('Browse'); link = inside(top, u => set(u) === set(location)) } else top = $('a[href="games.html"]', nav) }
   else if (here === 'news') { top = menu('News'); link = inside(top, u => u.hash.slice(1) === (h || 'news')) }
-  else if (here === 'home' && /^(arena|years|champions|play|won|setup)/.test(h)) { top = menu('Arenas'); link = inside(top, u => u.hash.slice(1) === h) }
+  else if (here === 'arenas' || here === 'quiz' || here === 'home' && /^(play|won)$/.test(h)) { top = menu('Arenas'); link = inside(top, u => u.hash.slice(1) === (here === 'quiz' ? 'quiz' : h)) }
   top?.setAttribute('aria-current', link || top.matches('button') ? 'true' : 'page'); link?.setAttribute('aria-current', 'page');
 };
 for (const k of ['pushState', 'replaceState']) { const f = history[k]; history[k] = function (...a) { f.apply(this, a); mark() } }

@@ -43,6 +43,8 @@ const tile = a => { const c = S.champs[a.id], w = c && a.by[c]; return `<button 
 const mood = (a, b) => { document.body.style.setProperty('--a', a); document.body.style.setProperty('--b', b) };
 
 /* ---------- front page ---------- */
+const PAGE = document.body.dataset.page === 'arenas';
+if (!PAGE) {
 $('#pano').innerHTML = panorama();
 if (!calm && matchMedia('(pointer:fine)').matches) $('.hero').addEventListener('pointermove', e => { const x = e.clientX / innerWidth - .5; $$('.px').forEach(g => g.style.transform = `translateX(${-x * g.dataset.d}px)`) });
 { const g = byId.gta.by; $('#duel').innerHTML = '<h2>Which is the better GTA?</h2>' + card(g['grand-theft-auto-vi'], 'data-first="0"') + card(g['gta-san-andreas'], 'data-first="1"') + '<span class="vs" aria-hidden="true">VS</span>' }
@@ -53,6 +55,11 @@ library().then(L => {
   put('#soon', L.games.filter(g => g.t > now).sort((a, b) => b.h - a.h).slice(0, 20));
   $('#libn').textContent = `Browse all ${L.games.length.toLocaleString()} games`;
 }).catch(() => {});
+$('#fan').innerHTML = ['elden-ring', 'grand-theft-auto-vi', 'minecraft--1'].map(s => `<img data-cov="${s}" alt="">`).join(''); library().then(L => $$('#fan img').forEach(e => { const g = L.by.get(e.dataset.cov); g ? e.src = igdb(g.c) : e.remove() })).catch(() => {});
+} else {
+  const p = (a, k) => art(byId[a].by[k] || byId[a].items[0], 1);
+  $('#modes').innerHTML = `<a class="mode" href="#every"><span class="duo"><span>${p('gta', 'grand-theft-auto-vi')}</span><span>${p('souls', 'elden-ring')}</span><em>VS</em></span><span class="mt2"><b>This or that</b><span>Two enter, you pick the better one, and it moves on until one champion is left.</span><i class="btn main">Choose an arena</i></span></a><a class="mode q" href="#quiz"><span class="mock"><b>Who are the two playable leads of GTA VI?</b><span class="y">Jason and Lucia</span><span>Franklin and Lucia</span><span>Niko and Lucia</span></span><span class="mt2"><b>Game quiz</b><span>Ten questions about a game you love, with a spoiler warning before you start.</span><i class="btn main">Choose a game</i></span></a>`;
+}
 
 /* ---------- the endless row of new games: one card in focus in the middle, everything drifting slowly to the left ---------- */
 function reel(G) {
@@ -113,24 +120,26 @@ $('#yrs').innerHTML = YEARS.map(y => `<button data-year="${y}">${y}</button>`).j
 $('#yrs').onclick = e => { const b = e.target.closest('button'); if (b) { year = +b.dataset.year; showYear(); $('#yrs').scrollTo({left: b.offsetLeft - $('#yrs').clientWidth / 2 + 40, behavior: calm ? 'auto' : 'smooth'}) } };
 
 const GROUPS = [['all', 'All'], ['fr', 'Franchises'], ['lo', 'Maps, guns and gear'], ['he', 'Heroes and villains'], ['ge', 'Genres'], ['al', 'All time'], ['ye', 'By year']];
-let group = 'all', every = false;
+const HASH = {all: 'every', fr: 'franchises', lo: 'gear', he: 'characters', ge: 'genres', al: 'all-time', ye: 'by-year'}, AT = Object.fromEntries(Object.entries(HASH).map(([k, v]) => [v, k]));
+let group = 'all', sec = '';
 const FRONT = ['gta', 'cod', 'wz-maps', 'wz-guns', 'all-time', 'cod-guns', 'protagonists', 'genre-s', 'consoles', 'souls', 'lol-champs', 'villains', 'val-agents', 'genre-r', 'val-maps', 'cs-guns', 'cod-maps', 'gta-heroes', 'football', 'fn-drops'];
 function showGrid() {
-  const q = $('#q').value.trim().toLowerCase(), sq = slug(q);
+  const q = PAGE ? $('#q').value.trim().toLowerCase() : '', sq = slug(q);
   const L = arenas.filter(a => q ? (group === 'all' || a.group === group) && ((a.q + ' ' + a.sub).toLowerCase().includes(q) || sq && a.items.some(i => i.k.includes(sq))) : group === 'all' ? a.group !== 'ye' : a.group === group);
   const rank = a => { const i = FRONT.indexOf(a.id); return i < 0 ? 99 : i };
   if (q) L.sort((a, b) => b.q.toLowerCase().includes(q) - a.q.toLowerCase().includes(q) || a.items.length - b.items.length); else if (group === 'all') L.sort((a, b) => rank(a) - rank(b));
-  $('#chips').innerHTML = GROUPS.map(([k, n]) => `<button data-g="${k}" aria-pressed="${k === group}">${n}</button>`).join('');
-  const cap = !q && group === 'all' && !every ? 20 : 999;
-  $('#grid').innerHTML = L.slice(0, cap).map(tile).join('') + (L.length > cap ? `<button class="btn all" id="every">Show all ${L.length} arenas</button>` : '') || `<div class="none glass"><p>Nothing here matches “${esc(q)}”. Try a game, a map or a character.</p></div>`;
+  if (PAGE) $('#gh').textContent = group === 'all' ? 'Every arena' : GROUPS.find(g => g[0] === group)[1];
+  if (PAGE) $('#chips').innerHTML = GROUPS.map(([k, n]) => `<button data-g="${k}" aria-pressed="${k === group}">${n}</button>`).join('');
+  const cap = PAGE ? 999 : 8;
+  $('#grid').innerHTML = L.slice(0, cap).map(tile).join('') + '' || `<div class="none glass"><p>Nothing here matches “${esc(q)}”. Try a game, a map or a character.</p></div>`;
 }
-$('#chips').onclick = e => { const b = e.target.closest('button'); if (b) { group = b.dataset.g; const x = $('#chips').scrollLeft; showGrid(); $('#chips').scrollLeft = x } };
-$('#grid').onclick = e => { if (e.target.id === 'every') { every = true; showGrid() } };
-let qt; $('#q').oninput = () => { clearTimeout(qt); qt = setTimeout(showGrid, 130) };
+if (PAGE) $('#chips').onclick = e => { const b = e.target.closest('button'); if (b) { group = b.dataset.g; const x = $('#chips').scrollLeft; sec = HASH[group]; history.replaceState(null, '', '#' + sec); showGrid(); $('#chips').scrollLeft = x } };
+let qt; if (PAGE) $('#q').oninput = () => { clearTimeout(qt); qt = setTimeout(showGrid, 130) };
 
 let counts = null;
 function tally(a) { const c = {...(counts?.[a.id] || {})}, mine = S.champs[a.id]; if (mine && !(ACC.user && !ACC.user.device && sent[a.id] === mine)) c[mine] = (c[mine] || 0) + 1; const L = Object.entries(c).filter(([k]) => Object.hasOwn(a.by, k)).sort((x, y) => y[1] - x[1]); return {n: L.reduce((t, x) => t + x[1], 0), L} }
 function showShelf() {
+  if (!PAGE) return;
   const L = Object.entries(S.champs).filter(([id, c]) => byId[id]?.by[c]).reverse();
   $('#shelf').innerHTML = L.length ? `<div class="grid small">${L.map(([id, c]) => { const a = byId[id], w = a.by[c]; return `<button class="ar" data-arena="${id}"><span class="pic">${art(w, 1)}</span><span class="t"><b>${esc(w.n)}</b><small>${esc(a.q)}</small></span></button>` }).join('')}</div>` : `<div class="none glass"><p>Nobody has been crowned yet. Finish an arena and your winner goes on display here.</p><button class="btn main" data-arena="gta">Start with GTA</button></div>`;
   const T = counts ? arenas.map(a => ({a, t: tally(a)})).filter(x => x.t.n > 1).sort((x, y) => y.t.n - x.t.n).slice(0, 6) : [];
@@ -250,14 +259,16 @@ function view(v, at) {
   if (now !== v || v !== 'home') scrollTo({top: 0, behavior: 'instant'}); now = v;
   if (v === 'play') fight(!S.cur.hist); else if (v === 'won') showWon();
   else { $('#fx')?.remove(); mood('#6b4763', '#2f5d63'); showYear(); showGrid(); showShelf(); if (at) $('#' + at).scrollIntoView() }
-  const h = v === 'home' ? '' : v; if (location.hash.slice(1) !== h) history.replaceState(null, '', h ? '#' + h : location.pathname + location.search);
+  const h = v === 'home' ? (PAGE ? sec : '') : v; if (location.hash.slice(1) !== h) history.replaceState(null, '', h ? '#' + h : location.pathname + location.search);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-arena],[data-first]'); if (!b) return; if (b.dataset.arena) setup(b.dataset.arena); else { sfx.pick(); begin(byId.gta, byId.gta.items.length, {pair: ['grand-theft-auto-vi', 'gta-san-andreas'], pick: b.dataset.first}) } });
 function route() {
-  const h = location.hash.slice(1), g = /^arenas-(\w\w)$/.exec(h);
+  const h = location.hash.slice(1), g = /^arenas-(\w\w)$/.exec(h), k = g ? g[1] : h === 'arenas' ? 'all' : AT[h];
+  /* old links to the front page still work */
+  if (!PAGE && (k || h === 'champions' || byId[h])) return location.replace('arenas.html#' + (k ? HASH[k] : h));
   if (h === 'play' && S.cur && byId[S.cur.id] && S.cur.order.every(k => byId[S.cur.id].by[k])) return view('play');
-  if (S.cur && !byId[S.cur.id]) S.cur = null; if (g) group = g[1]; else if (h === 'arenas') group = 'all';
-  view('home', g ? 'arenas' : ['arenas', 'champions', 'years'].includes(h) ? h : ''); if (byId[h]) setup(h);
+  if (S.cur && !byId[S.cur.id]) S.cur = null; if (k) group = k; sec = k ? HASH[k] : ['champions', 'years', 'quiz'].includes(h) ? h : '';
+  view('home', k ? 'arenas' : sec); if (byId[h]) setup(h);
 }
 addEventListener('hashchange', () => { if (!/^(play|won)?$/.test(location.hash.slice(1)) || !location.hash) route() });
 route(); window.GG = {arenas, bracket, byId, S: () => S};
