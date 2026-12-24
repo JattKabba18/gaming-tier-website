@@ -221,7 +221,7 @@ function showBracket(a, b) {
   const d = sheet('Your bracket', '<div class="brk" tabindex="0" aria-label="Every match, round by round"></div>', Math.min(1640, cols * 230 + 90) + 'px'), box = $('.brk', d);
   const draw = () => {
     if (!d.open || !box.isConnected) return removeEventListener('resize', draw);
-    const W = Math.max(168, Math.floor((box.clientWidth - GAP * (cols - 1)) / cols)), X = r => r * (W + GAP), full = X(cols) - GAP, lines = [[], []];
+    const W = Math.max(innerWidth < 760 ? 214 : 176, Math.floor((box.clientWidth - GAP * (cols - 1)) / cols)), X = r => r * (W + GAP), full = X(cols) - GAP, lines = [[], []];
     const cells = b.rounds.map((R, r) => R.m.map((m, i) => { const y = Y[r][i]; if (y === undefined) return ''; const top = y - BOX / 2, side = k => m.w && m.w === m[k];
       const bye = !r && m.b === null; { const x = X(r) + W, y1 = y + (r === last || !m.w || bye ? 0 : (side('a') ? -1 : 1) * BOX / 4), y2 = r < last ? Y[r + 1][i >> 1] + (i % 2 ? 1 : -1) * BOX / 4 : y, mid = x + GAP / 2; lines[+(!!b.champ && m.w === b.champ)].push(`M${x} ${y1}H${mid}V${y2}H${x + GAP}`) }
       if (bye) return `<p class="bye" style="left:${X(r)}px;top:${top}px;width:${W}px"><span title="${nm(m.a)}">${nm(m.a)}</span><span>Straight through</span></p>`;

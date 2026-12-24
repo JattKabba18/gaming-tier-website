@@ -27,7 +27,7 @@ const top = document.createElement('div'); top.innerHTML = `<div class="back" ar
       <section><strong>People</strong><a href="news.html#players">Famous players</a></section></div></div>
     <a href="community.html"${cur('community')}>Community</a>
   </nav>
-  <div class="seek" role="search">${ICON.seek}<input id="seek" type="search" placeholder="Search games" autocomplete="off" aria-label="Search games"><div class="hits" id="hits" hidden></div></div>
+  <div class="seek" id="seekw" role="search"><button id="seekb" aria-label="Search games" aria-expanded="false" aria-controls="seek">${ICON.seek}</button><input id="seek" type="search" placeholder="Search games" autocomplete="off" enterkeyhint="search" aria-label="Search games" tabindex="-1"><button class="seekx" id="seekx" aria-label="Close search">${ICON.x}</button><div class="hits" id="hits" hidden></div></div>
   <span id="who"></span>
   <button class="burger" id="burger" aria-expanded="false" aria-controls="nav" aria-label="Menu">${ICON.burger}</button>
 </div></div></header>`;
@@ -48,10 +48,10 @@ document.addEventListener('click', e => {
   else if (b) { const o = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', o); b.nextElementSibling.hidden = !o }
   if (e.target.closest('#burger')) { const o = $('#nav').classList.toggle('open'); $('#burger').setAttribute('aria-expanded', o) }
   else if (!e.target.closest('#nav') || e.target.closest('#nav a')) { $('#nav').classList.remove('open'); $('#burger').setAttribute('aria-expanded', false) }
-  if (!e.target.closest('.seek')) $('#hits').hidden = true;
+  if (!e.target.closest('.seek')) { $('#hits').hidden = true; look(false) }
   if (e.target.closest('[data-close]')) e.target.closest('dialog').close(); else if (e.target.tagName === 'DIALOG') e.target.close();
 });
-addEventListener('keydown', e => { if (e.key === 'Escape') { shut(); $('#nav').classList.remove('open'); $('#hits').hidden = true } });
+addEventListener('keydown', e => { if (e.key === 'Escape') { shut(); $('#nav').classList.remove('open'); $('#hits').hidden = true; if ($('#seekw').contains(document.activeElement)) $('#seekb').focus(); look(false) } });
 
 /* with a mouse on a wide screen, menus open by pointing at them. Touch, small screens and the keyboard still press */
 const HOVER = matchMedia('(hover:hover) and (pointer:fine) and (min-width:1081px)');
@@ -76,8 +76,20 @@ let libP; window.library = () => libP ??= fetch('data/library.json').then(r => {
   d.games = d.games.map(([s, n, t, c, r, v, g, p, th, h]) => ({s, n, t, c, r, v, g, p, th, h, y: t ? new Date(t * 1000).getUTCFullYear() : 0, k: slug(n).replace(/-/g, ' ')})); d.by = new Map(d.games.map(g => [g.s, g])); return d }).catch(e => { libP = null; throw new Error('The game library didn’t load. Check your connection and reload the page.') });
 window.findGames = (d, q, n = 8) => { const w = slug(q).replace(/-/g, ' '); if (!w) return []; const ws = w.split(' '); return d.games.filter(g => ws.every(x => g.k.includes(x))).map(g => [g, (g.k === w ? 60 : g.k.startsWith(w) ? 24 : (' ' + g.k).includes(' ' + w) ? 12 : 0) + Math.log10(g.v + g.h + 1) * 9]).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]) };
 window.hitRow = (g, tag = 'a') => `<${tag} class="hit" ${tag === 'a' ? `href="${gameUrl(g.s)}"` : `type="button" data-pick-game="${g.s}"`}><img src="${igdb(g.c, 'cover_small')}" alt="" loading="lazy"><span><b>${esc(g.n)}</b><small>${g.y || 'No date yet'}</small></span></${tag}>`;
+/* the search box is an icon until it is needed: a mouse opens it by pointing, a tap or the keyboard by pressing */
+let pinned = false;
+function look(on) { const w = $('#seekw'); if (w.classList.contains('open') === on) return; w.classList.toggle('open', on); $('#seekb').setAttribute('aria-expanded', on); $('#seek').tabIndex = on ? 0 : -1; if (on) { $('#nav').classList.remove('open'); $('#burger').setAttribute('aria-expanded', false) } else { pinned = false; $('#hits').hidden = true; if (document.activeElement === $('#seek')) $('#seek').blur() } }
+{
+const w = $('#seekw'); let t;
+w.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse') return; clearTimeout(t); t = setTimeout(() => { look(true); if (document.activeElement === document.body) $('#seek').focus({preventScroll: true}) }, 60) });
+w.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; clearTimeout(t); t = setTimeout(() => { if (!pinned && !$('#seek').value) look(false) }, 320) });
+w.addEventListener('pointerdown', e => { if (e.target === $('#seek')) pinned = true });
+w.addEventListener('focusout', e => { if (e.relatedTarget && !w.contains(e.relatedTarget)) look(false) });
+$('#seekb').onclick = () => { const i = $('#seek'); if (w.classList.contains('open') && i.value.trim()) return void (location.href = 'games.html?q=' + encodeURIComponent(i.value.trim())); look(true); pinned = true; i.focus() };
+$('#seekx').onclick = () => { $('#seek').value = ''; look(false); $('#seekb').focus() };
+}
 let st; const seek = async () => { const q = $('#seek').value.trim(), h = $('#hits'); if (!q) { h.hidden = true; return } try { const L = findGames(await library(), q); h.innerHTML = L.map(g => hitRow(g)).join('') + `<a class="hit" href="games.html?q=${encodeURIComponent(q)}"><b>${L.length ? 'See all results' : 'Nothing found. Search the full library'}</b></a>` } catch (e) { h.innerHTML = `<p class="hit">${e.message}</p>` } h.hidden = false };
-$('#seek').oninput = () => { clearTimeout(st); st = setTimeout(seek, 120) }; $('#seek').onfocus = () => { library().catch(() => {}); if ($('#seek').value) seek() };
+$('#seek').oninput = () => { clearTimeout(st); st = setTimeout(seek, 120) }; $('#seek').onfocus = () => { look(true); library().catch(() => {}); if ($('#seek').value) seek() };
 $('#seek').onkeydown = e => { if (e.key === 'Enter' && e.target.value.trim()) location.href = 'games.html?q=' + encodeURIComponent(e.target.value.trim()); if (e.key === 'ArrowDown') { e.preventDefault(); $('#hits a')?.focus() } };
 
 window.score = r => r ? `<span class="sc" title="IGDB score out of 100">${ICON.star}${r}</span>` : '';
