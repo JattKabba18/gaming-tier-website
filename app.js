@@ -8,21 +8,26 @@ const KEY = 'ggoat1'; let S = {champs: {}, cur: null};
 try { S = {...S, ...JSON.parse(localStorage.getItem(KEY) || '{}')}; delete S.sound } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) {} };
 
-/* ---------- bracket: everything is replayed from the entry order and the list of picks, so undo is just "drop the last pick" ---------- */
+/* ---------- bracket: everything is replayed from the entry order and the list of picks, so undo is just "drop the last pick" ----------
+   Someone who hasn't tried a game can swap it for another. Swaps are kept as {at: how many picks came before, from, to}, so the
+   matches before the swap stay as they were. mv means the new game was moved up from later in the bracket; its old place is then empty (null). */
 function bracket(cur) {
   const n = cur.order.length, P = 2 ** Math.ceil(Math.log2(n)), half = P / 2, real = n - half;
+  const subs = cur.subs || [], gone = new Set(subs.filter(x => x.mv).map(x => x.to)), real2 = m => m.a !== null && m.b !== null;
   let e = 0, h = 0, slots = [];
-  for (let k = 0; k < half; k++) { const two = Math.floor((k + 1) * real / half) > Math.floor(k * real / half); slots.push([cur.order[e++], two ? cur.order[e++] : null]) }
+  for (let k = 0; k < half; k++) { const two = Math.floor((k + 1) * real / half) > Math.floor(k * real / half); slots.push([cur.order[e++], two ? cur.order[e++] : null].map(k => gone.has(k) ? null : k)) }
   const rounds = []; let next = null;
   while (true) {
     const R = {size: slots.length * 2, m: []}, out = []; rounds.push(R);
-    for (const [a, b] of slots) {
+    for (let [a, b] of slots) {
+      if (a === null && b !== undefined) [a, b] = [b, null];
+      if (a && b) for (const x of subs) if (x.at <= h) { if (a === x.from) a = x.to; else if (b === x.from) b = x.to }
       const m = {a, b, w: null}; R.m.push(m);
       if (a && b === null) m.w = a;
-      else if (a && b) { if (h < cur.hist.length) m.w = cur.hist[h++] === '0' ? a : b; else next ??= {m, r: rounds.length - 1, i: R.m.filter(x => x.b).length, of: 0} }
-      out.push(m.w ?? undefined);
+      else if (a && b) { if (h < cur.hist.length) { m.h = h; m.w = cur.hist[h++] === '0' ? a : b } else next ??= {m, r: rounds.length - 1, i: R.m.filter(real2).length, of: 0} }
+      out.push(a === null && b === null ? null : m.w ?? undefined);
     }
-    if (next && next.r === rounds.length - 1) next.of = R.m.filter(x => x.b !== null).length;
+    if (next && next.r === rounds.length - 1) next.of = R.m.filter(real2).length;
     if (slots.length === 1) return {rounds, next, champ: R.m[0].w, total: n - 1, done: h};
     slots = []; for (let i = 0; i < out.length; i += 2) slots.push([out[i], out[i + 1]]);
   }
@@ -191,16 +196,18 @@ function begin(a, n, first) {
 
 /* ---------- battle ---------- */
 let busy = false, B;
-function fight(sting) {
+function fight(sting, swap = -1) {
   const a = byId[S.cur.id]; B = bracket(S.cur); if (B.champ) return crown();
   const {m, r, i, of} = B.next, L = a.by[m.a], R = a.by[m.b], rd = B.rounds[r];
-  $('#pq').textContent = a.q; $('#pr').textContent = rd.size === 2 ? 'The final' : `${roundName(rd.size)}, ${i} of ${of}`;
+  $('#pq').textContent = a.q; $('#pr').textContent = rd.size === 2 || of === 1 && B.rounds.slice(r + 1).every(R => R.m.every(x => x.b === null)) ? 'The final' : `${roundName(rd.size)}, ${i} of ${of}`;
   const T = Math.log2(B.rounds[0].size); $('#seg').innerHTML = Array.from({length: T}, (_, k) => `<i style="--w:${k < r ? 100 : k === r ? (i - 1) / of * 100 : 0}%"></i>`).join('');
   mood(palOf(L.n, L.s)[2], palOf(R.n, R.s)[2]);
   const flat = x => PHOTOS[x.p] || /^[wxysqzg]/.test(ARENA.pics[x.p] || 'g');
-  $('#pit').className = 'pit'; $('#play').classList.toggle('flat', !!(flat(L) && flat(R)));
-  $('#pit').innerHTML = [L, R].map((x, k) => `<div class="side">${card(x, `data-pick="${k}" aria-label="${esc(x.n)}"`)}<div class="np"><button data-pick="${1 - k}" aria-label="I haven’t tried ${esc(x.n)}">${SIGN.skip}Haven’t tried it</button>${x.open ? `<a href="${gameUrl(x.open)}" target="_blank" aria-label="About ${esc(x.n)}, opens a new tab">${SIGN.about}About the game</a>` : ''}</div></div>`).join('') + '<span class="vs" aria-hidden="true">VS</span>';
-  $('#undo').disabled = !S.cur.hist; $('#live').textContent = `${L.n} against ${R.n}`; busy = false;
+  $('#play').classList.toggle('flat', !!(flat(L) && flat(R)));
+  const side = (x, k) => `<div class="side${swap === k ? ' swap' : ''}">${card(x, `data-pick="${k}" aria-label="${esc(x.n)}"`)}<div class="np"><button data-skip="${k}" aria-label="I haven’t tried ${esc(x.n)}, show me another">${SIGN.skip}Haven’t tried it</button>${x.open ? `<a href="${gameUrl(x.open)}" target="_blank" aria-label="About ${esc(x.n)}, opens a new tab">${SIGN.about}About the game</a>` : ''}</div></div>`;
+  if (swap >= 0) { $$('#pit .side')[swap].outerHTML = side([L, R][swap], swap); $(`#pit [data-skip="${swap}"]`).focus({preventScroll: true}) }
+  else { $('#pit').className = 'pit'; $('#pit').innerHTML = side(L, 0) + side(R, 1) + '<span class="vs" aria-hidden="true">VS</span>' }
+  $('#undo').disabled = !S.cur.hist && !S.cur.subs?.length; $('#live').textContent = `${L.n} against ${R.n}`; busy = false;
   for (const b of new Set(Object.values(bracket({...S.cur, hist: S.cur.hist + '0'}).next?.m || {}))) if (b && a.by[b]) { const t = document.createElement('div'); t.innerHTML = art(a.by[b]) }
   if (sting) { const e = document.createElement('div'); e.className = 'sting'; e.innerHTML = `<b>${roundName(rd.size)}</b><span>${of === 1 ? 'Last pick. Make it count.' : of + ' matches'}</span>`; document.body.append(e); setTimeout(() => e.remove(), calm ? 500 : 1350) }
 }
@@ -211,8 +218,25 @@ async function pick(k) {
   if (!calm) for (let i = 0; i < 16; i++) { const e = document.createElement('i'), t = i / 16 * 6.28; e.className = 'spark'; e.style.cssText = `--x:${Math.cos(t) * (90 + Math.random() * 130)}px;--y:${Math.sin(t) * (90 + Math.random() * 130)}px;--c:${['#ecca8a', '#e39b80', '#93c4b8'][i % 3]}`; $('#pit').append(e) }
   S.cur.hist += k; save(); await wait(600); if (!S.cur || $('#play').hidden) return; const nb = bracket(S.cur); fight(nb.next && nb.next.r !== was);
 }
-$('#pit').onclick = e => { const b = e.target.closest('[data-pick]'); if (b) pick(+b.dataset.pick) };
-$('#undo').onclick = () => { if (busy || !S.cur.hist) return; S.cur.hist = S.cur.hist.slice(0, -1); save(); fight() };
+/* "Haven't tried it": the same match goes on with another game in that place. First choice is a game that isn't in this bracket,
+   then one still waiting for its first match, then the one it knocked out last. With nothing left, the other game goes through. */
+async function skip(k) {
+  if (busy || !S.cur || $('#play').hidden || $('dialog[open]')) return; busy = true;
+  const a = byId[S.cur.id], {m} = B.next, from = k ? m.b : m.a, subs = S.cur.subs || [], seen = new Set([...S.cur.order, ...subs.flatMap(x => [x.from, x.to])]);
+  const free = a.items.map(i => i.k).filter(x => !seen.has(x)), all = B.rounds.flatMap(R => R.m), met = new Set(all.filter(x => x.h !== undefined || x === m).flatMap(x => [x.a, x.b])), used = new Set(subs.flatMap(x => [x.from, x.to]));
+  const later = S.cur.order.filter(x => !met.has(x) && !used.has(x)), won = all.filter(x => x.h !== undefined && x.w === from).pop(), beaten = won && (won.a === from ? won.b : won.a);
+  /* take the one waiting in the fullest part of the bracket, so it doesn't end up lopsided */
+  const waiting = M => M.flatMap(x => [x.a, x.b]).filter(x => later.includes(x)); let part = B.rounds[0].m;
+  while (part.length > 1) { const h = part.length / 2, x = part.slice(0, h), y = part.slice(h); part = waiting(x).length > waiting(y).length ? x : y }
+  const to = free.length ? free[a.year ? 0 : Math.floor(Math.random() * free.length)] : later.length ? waiting(part).pop() : beaten && !subs.some(x => x.from === beaten) && !S.cur.no?.some(x => x.k === beaten) ? beaten : null;
+  if (!to) { busy = false; S.cur.no = [...(S.cur.no || []), {at: S.cur.hist.length, k: from}]; toast(`No other games left to swap in, so ${a.by[k ? m.a : m.b].n} goes through`); return pick(1 - k) }
+  S.cur.subs = [...subs, {at: S.cur.hist.length, from, to, ...(!free.length && later.length ? {mv: 1} : {})}]; save();
+  $$('#pit .side')[k].classList.add('away'); await wait(190); if (!S.cur || $('#play').hidden) return; fight(false, k);
+}
+$('#pit').onclick = e => { const b = e.target.closest('[data-pick],[data-skip]'); if (b) b.dataset.skip ? skip(+b.dataset.skip) : pick(+b.dataset.pick) };
+$('#undo').onclick = () => { if (busy || $('#undo').disabled) return; const L = S.cur.subs || [];
+  if (L.length && L[L.length - 1].at === S.cur.hist.length) S.cur.subs = L.slice(0, -1); else { S.cur.hist = S.cur.hist.slice(0, -1); S.cur.no = S.cur.no?.filter(x => x.at < S.cur.hist.length) }
+  save(); fight() };
 $('#coin').onclick = () => pick(Math.random() < .5 ? 0 : 1);
 $('#quit').onclick = () => view('home', 'arenas');
 $('#showb').onclick = () => showBracket(byId[S.cur.id], bracket(S.cur));
@@ -228,8 +252,8 @@ function showBracket(a, b) {
   const draw = () => {
     if (!d.open || !box.isConnected) return removeEventListener('resize', draw);
     const W = Math.max(innerWidth < 760 ? 214 : 176, Math.floor((box.clientWidth - GAP * (cols - 1)) / cols)), X = r => r * (W + GAP), full = X(cols) - GAP, lines = [[], []];
-    const cells = b.rounds.map((R, r) => R.m.map((m, i) => { const y = Y[r][i]; if (y === undefined) return ''; const top = y - BOX / 2, side = k => m.w && m.w === m[k];
-      const bye = !r && m.b === null; { const x = X(r) + W, y1 = y + (r === last || !m.w || bye ? 0 : (side('a') ? -1 : 1) * BOX / 4), y2 = r < last ? Y[r + 1][i >> 1] + (i % 2 ? 1 : -1) * BOX / 4 : y, mid = x + GAP / 2; lines[+(!!b.champ && m.w === b.champ)].push(`M${x} ${y1}H${mid}V${y2}H${x + GAP}`) }
+    const cells = b.rounds.map((R, r) => R.m.map((m, i) => { const y = Y[r][i]; if (y === undefined || m.a === null && m.b === null) return ''; const top = y - BOX / 2, side = k => m.w && m.w === m[k];
+      const bye = m.b === null; { const x = X(r) + W, y1 = y + (r === last || !m.w || bye ? 0 : (side('a') ? -1 : 1) * BOX / 4), y2 = r < last ? Y[r + 1][i >> 1] + (i % 2 ? 1 : -1) * BOX / 4 : y, mid = x + GAP / 2; lines[+(!!b.champ && m.w === b.champ)].push(`M${x} ${y1}H${mid}V${y2}H${x + GAP}`) }
       if (bye) return `<p class="bye" style="left:${X(r)}px;top:${top}px;width:${W}px"><span title="${nm(m.a)}">${nm(m.a)}</span><span>Straight through</span></p>`;
       return `<p style="left:${X(r)}px;top:${top}px;width:${W}px">${['a', 'b'].map(k => `<span class="${side(k) ? 'w' : m.w ? 'l' : ''}" title="${m[k] ? nm(m[k]) : ''}">${nm(m[k])}</span>`).join('')}</p>` }).join('')).join('');
     const w = b.champ && a.by[b.champ];
@@ -278,7 +302,7 @@ function route() {
   const h = location.hash.slice(1), g = /^arenas-(\w\w)$/.exec(h), k = g ? g[1] : h === 'arenas' || h === 'every' ? 'all' : AT[h];
   /* old links to the front page still work */
   if (!PAGE && (k || h === 'champions' || byId[h])) return location.replace('arenas.html#' + (k ? HASH[k] : h));
-  if (h === 'play' && S.cur && byId[S.cur.id] && S.cur.order.every(k => byId[S.cur.id].by[k])) return view('play');
+  if (h === 'play' && S.cur && byId[S.cur.id] && [...S.cur.order, ...(S.cur.subs || []).map(x => x.to)].every(k => byId[S.cur.id].by[k])) return view('play');
   if (S.cur && !byId[S.cur.id]) S.cur = null; if (k) group = k; sec = k ? HASH[k] : ['champions', 'years', 'quiz'].includes(h) ? h : '';
   view('home', k ? 'top' : sec); if (byId[h]) setup(h);
 }

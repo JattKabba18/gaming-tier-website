@@ -49,6 +49,8 @@
 .np{display:flex;gap:8px}.np button,.np a{flex:1;min-height:42px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:4px 8px;font-size:15px;font-weight:600;white-space:nowrap;color:var(--soft);border:1px solid var(--line);border-radius:12px;text-decoration:none;transition:background .18s,color .18s}.np svg{width:18px;height:18px;flex:none}.np button:hover,.np a:hover{color:var(--ink);background:rgba(255,244,226,.12)}
 .pit .vs{animation-delay:.25s;top:calc(var(--h)/2)}
 .side:first-child{animation:inl .5s cubic-bezier(.2,1.25,.4,1) both}.side:nth-child(2){animation:inr .5s cubic-bezier(.2,1.25,.4,1) both}
+/* one card makes way for another; the other card stays put */
+.side.away{animation:away .19s ease-in both!important;pointer-events:none}.side.swap{animation:swapin .42s cubic-bezier(.2,1.2,.4,1) both!important}@keyframes away{to{opacity:0;transform:translateY(-26px) scale(.95)}}@keyframes swapin{from{opacity:0;transform:translateY(34px) scale(.95)}}
 .pit.done .vs{animation:out .3s both}@keyframes out{to{opacity:0;transform:scale(0) rotate(90deg)}}
 .pit.done .win .card{animation:wonn .62s both;border-color:var(--gold)}@keyframes wonn{40%{transform:scale(1.03);box-shadow:0 0 0 8px rgba(236,202,138,.4),0 30px 70px rgba(8,12,20,.5)}to{transform:scale(1.015);box-shadow:0 0 0 4px rgba(236,202,138,.75)}}
 .pit.done .lose{animation:lost .6s cubic-bezier(.5,0,.8,.6) both!important}@keyframes lost{to{opacity:0;transform:translateY(130px) rotate(var(--r)) scale(.86)}}.pit.done .np{visibility:hidden}
