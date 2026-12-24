@@ -12,11 +12,21 @@ const local = t => { const d = new Date(t * 1000); return +new Date(d.getUTCFull
 const isSoon = () => G.d && local(G.d) > Date.now(), when = () => G.dh || date(G.d);
 function clock() {
   if (!G.d) return '<div class="count glass"><p><b>No release date yet</b></p></div>';
-  if (isSoon()) return G.dh ? `<div class="count glass"><p><b>Expected ${esc(G.dh)}</b><span>The exact day hasn’t been announced.</span></p></div>` : `<div class="count glass" id="count"><p><b>Out in</b><span>${date(G.d)}</span></p><div role="timer" aria-label="Time left until ${date(G.d)}">${['days', 'hours', 'minutes', 'seconds'].map(x => `<span><b data-t="${x}">0</b><small>${x}</small></span>`).join('')}</div></div>`;
+  if (isSoon()) return G.dh ? `<div class="count glass"><p><b>Expected ${esc(G.dh)}</b><span>The exact day hasn’t been announced.</span></p></div>` : `<div class="count glass" id="count"><p><b>Out on</b><span>${date(G.d)}</span></p><div role="timer" aria-label="Time left until ${date(G.d)}">${['days', 'hours', 'minutes', 'seconds'].map(x => `<span><b data-t="${x}">0</b><small>${x}</small></span>`).join('')}</div></div>`;
   const a = new Date(local(G.d)), n = new Date(), days = Math.floor((n - a) / 864e5), mon = (n.getFullYear() - a.getFullYear()) * 12 + n.getMonth() - a.getMonth() - (n.getDate() < a.getDate()), ago = mon >= 12 ? many(Math.floor(mon / 12), 'year', 'years') : mon >= 1 ? many(mon, 'month', 'months') : many(days, 'day', 'days');
   return `<div class="count glass"><p><b>Out now</b><span>${G.dh ? 'Released ' + esc(G.dh) : days < 1 ? 'Released today' : `Released ${ago} ago`}</span></p></div>`;
 }
-function tick() { const e = $('#count'); if (!e) return; const s = Math.max(0, Math.ceil((local(G.d) - Date.now()) / 1000)); if (!s) { e.outerHTML = clock(); return } for (const [k, v] of Object.entries({days: Math.floor(s / 86400), hours: Math.floor(s / 3600) % 24, minutes: Math.floor(s / 60) % 60, seconds: s % 60})) { const b = $(`[data-t=${k}]`, e), x = k === 'days' ? v.toLocaleString() : String(v).padStart(2, '0'); if (b.textContent !== x) b.textContent = x } setTimeout(tick, 1000 - Date.now() % 1000 + 5) }
+function tick() { const e = $('#count'); if (!e) return; const s = Math.max(0, Math.ceil((local(G.d) - Date.now()) / 1000)); if (!s) { e.outerHTML = clock(); showAdd(); return } for (const [k, v] of Object.entries({days: Math.floor(s / 86400), hours: Math.floor(s / 3600) % 24, minutes: Math.floor(s / 60) % 60, seconds: s % 60})) { const b = $(`[data-t=${k}]`, e), x = k === 'days' ? v.toLocaleString() : String(v).padStart(2, '0'); if (b.textContent !== x) b.textContent = x } setTimeout(tick, 1000 - Date.now() % 1000 + 5) }
+/* not out yet: a wishlist button. Out: the my games menu. "Add to my games" is only the closed label, never a choice */
+let ST = '';
+const adder = () => !G.d || isSoon() ? `<button class="btn ${ST === 'want' ? '' : 'main'}" id="wish" aria-pressed="${ST === 'want'}">${ST === 'want' ? 'On your wishlist' : 'Add to wishlist'}</button>`
+  : `<select class="field" id="status" aria-label="Add to my games">${ST ? '' : '<option value="" hidden disabled selected>Add to my games</option>'}${[['want', 'Wishlist'], ['playing', 'Playing'], ['played', 'Played'], ['dropped', 'Dropped']].map(([k, v]) => `<option value="${k}"${k === ST ? ' selected' : ''}>${v}</option>`).join('')}${ST ? '<option value="-">Remove from my games</option>' : ''}</select>`;
+const showAdd = () => { const e = $('#mine'), had = e.contains(document.activeElement); e.innerHTML = adder(); if (had) e.firstElementChild.focus() };
+async function put(v) {
+  if (!await ACC.need()) return showAdd();
+  const old = ST; ST = v; showAdd();
+  try { await ACC.setStatus(me, v); toast(v === 'want' ? 'Added to your wishlist.' : v ? 'Saved to your games.' : old === 'want' ? 'Removed from your wishlist.' : 'Removed from your games.') } catch (x) { ST = old; showAdd(); toast(x.message) }
+}
 /* stores we have a link for, then a search in the other stores this game's consoles use */
 function shops() {
   const L = G.buy || [], has = n => L.some(x => x[0] === n), on = re => (G.p || []).some(p => re.test(p)), q = encodeURIComponent(G.n), more = [];
@@ -51,7 +61,7 @@ async function start() {
     <div class="cov"><img src="${igdb(G.c, 'cover_big_2x')}" alt="${esc(G.n)} cover"></div>
     <div class="ttl"><h1>${esc(G.n)}</h1><p>${[G.d ? (soon ? 'Coming ' : 'Released ') + esc(when()) : 'No release date yet', G.dev.length ? 'by ' + text(G.dev) : ''].filter(Boolean).join(', ')}${ty ? `. ${esc(ty)}${G.par ? ` of <a href="${gameUrl(G.par[0])}">${esc(G.par[1])}</a>` : ''}` : ''}</p>
       ${stars()}
-      <div class="row"><select class="field" id="status" aria-label="Where this game is for you"><option value="">Add to my games</option><option value="want">Want to play</option><option value="playing">Playing</option><option value="played">Played</option><option value="dropped">Dropped</option></select><button class="btn" id="addlist">Add to a list</button><button class="btn" data-do="loadout">Build a loadout</button></div></div>
+      <div class="row"><span id="mine" style="display:contents">${adder()}</span><button class="btn" id="addlist">Add to a list</button><button class="btn" data-do="loadout">Build a loadout</button></div></div>
     <div class="rate"><div id="ours" hidden></div>${ring(G.pl[0], 100, 'Players', G.pl[1] ? many(G.pl[1], 'rating on IGDB', 'ratings on IGDB') : 'Not rated yet', 'var(--gold)')}${ring(G.cr[0], 100, 'Critics', G.cr[1] ? many(G.cr[1], 'critic review', 'critic reviews') : 'No reviews yet', 'var(--sea)')}</div>
   </div>
   <nav class="jump" aria-label="On this page"><a href="#about">About</a><a href="#buy">Where to buy</a>${G.sh.length || G.vid.length ? '<a href="#media">Pictures and trailers</a>' : ''}${G.age ? '<a href="#ages">Age ratings</a>' : ''}${G.lang ? '<a href="#langs">Languages</a>' : ''}<a href="#reviews">Reviews</a><a href="#loadouts">Loadouts</a>${in_.length ? '<a href="#arenas">Arenas</a>' : ''}${G.sim.length ? '<a href="#similar">Similar games</a>' : ''}</nav>
@@ -66,7 +76,7 @@ async function start() {
   </div>
   <dl class="facts glass">${fact('Genres', TAG(G.g, 'genre'))}${fact('Platforms', TAG(G.p, 'platform'))}${fact('Themes', TAG(G.t, 'theme'))}${fact('Developer', text(G.dev))}${fact('Publisher', text(G.pub))}${fact(soon ? 'Coming' : 'Release date', esc(when()))}${fact('Ways to play', text(G.m))}${fact('Point of view', text(G.v))}${G.h?.some(Boolean) ? fact('Time to finish', [['Main story', G.h[0]], ['Story and extras', G.h[1]], ['Everything', G.h[2]]].filter(x => x[1]).map(([n, h]) => `<div style="display:flex;justify-content:space-between;gap:12px"><span style="font-weight:400">${n}</span><span>${many(h, 'hour', 'hours')}</span></div>`).join('')) : ''}${fact('Series', text(G.se))}${fact('Engine', text(G.e))}${G.w.some(u => !SHOP.test(u)) ? fact('Links', `<ul class="tags">${[...new Map(G.w.filter(u => !SHOP.test(u)).map(u => [SITE(u), u])).entries()].map(([n, u]) => `<li style="padding:0;background:none"><a href="${esc(u)}" target="_blank" rel="noopener">${n}</a></li>`).join('')}</ul>`) : ''}${fact('Source', `<a href="https://www.igdb.com/games/${s}" target="_blank" rel="noopener">See it on IGDB</a>`)}</dl></div>
   ${G.sim.length ? `<section class="more" id="similar"><h2>Similar games</h2><div class="strip" tabindex="0" aria-label="Similar games">${G.sim.map(([k, n, c, y]) => gameCard({s: k, n, c, y})).join('')}</div></section>` : ''}</div>`;
-  $('#status').onchange = async e => { const v = e.target.value; if (!await ACC.need()) { e.target.value = ''; return } try { await ACC.setStatus(me, v); toast(v ? 'Saved to your games.' : 'Removed from your games.') } catch (x) { toast(x.message); refresh() } };
+  $('#mine').onchange = e => put(e.target.value === '-' ? '' : e.target.value); $('#mine').onclick = e => { if (e.target.closest('#wish')) put(ST === 'want' ? '' : 'want') };
   tick(); wireStars();
   $('#addlist').onclick = () => SOCIAL.pickList(me);
   M.addEventListener('click', e => { const b = e.target.closest('[data-do],[data-shot],[data-video]'); if (!b) return; if (b.dataset.do === 'review') SOCIAL.writeReview(me); else if (b.dataset.do === 'loadout') SOCIAL.writeLoadout(me); else if (b.dataset.video) sheet(b.querySelector('small').textContent, `<div class="view"><iframe src="https://www.youtube-nocookie.com/embed/${esc(b.dataset.video)}?autoplay=1" title="Trailer" allow="autoplay; fullscreen; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`, '1100px').addEventListener('close', e => e.target.replaceChildren(), {once: true}); else shot(+b.dataset.shot) });
@@ -100,7 +110,7 @@ const mineNow = async () => { await ACC.ready; /* so we know who is logged in */
 async function refresh() {
   const fail = id => e => { $(id).innerHTML = `<p class="soft">${esc(e.message)}</p>`; return null };
   const [st, sc, a, b, my] = await Promise.all([ACC.status(s).catch(() => ''), ACC.score(s).catch(() => null), ACC.reviews({game: s}).catch(fail('#rv')), ACC.loadouts({game: s}).catch(fail('#lo')), mineNow()]);
-  $('#status').value = st; $('#status').options[0].textContent = st ? 'Remove from my games' : 'Add to my games';
+  ST = st || ''; showAdd();
   if (!busy) { MINE = my || null; showMine() }
   const o = $('#ours'); o.hidden = !sc; if (sc) o.outerHTML = ring(sc.score, 10, 'GGOAT players', many(sc.reviews, 'rating here', 'ratings here'), 'var(--coral)').replace('<div>', '<div id="ours">');
   if (a) { RV = a; $('#rv').innerHTML = a.map(r => SOCIAL.review(r)).join('') || '<p class="soft">Nobody has reviewed this yet. Yours could be the first.</p>'; $$('[data-do=review]').forEach(x => x.textContent = my?.body ? 'Edit my review' : 'Write a review') }
