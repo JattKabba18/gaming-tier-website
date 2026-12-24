@@ -175,7 +175,7 @@ function fight(sting) {
   $('#pq').textContent = a.q; $('#pr').textContent = rd.size === 2 ? 'The final' : `${roundName(rd.size)}, ${i} of ${of}`;
   const T = Math.log2(B.rounds[0].size); $('#seg').innerHTML = Array.from({length: T}, (_, k) => `<i style="--w:${k < r ? 100 : k === r ? (i - 1) / of * 100 : 0}%"></i>`).join('');
   mood(palOf(L.n, L.s)[2], palOf(R.n, R.s)[2]);
-  const flat = x => PHOTOS[x.p] || /^[wxg]/.test(COVERS[x.p] || 'g');
+  const flat = x => PHOTOS[x.p] || /^[wxysqzg]/.test(ARENA.pics[x.p] || 'g');
   $('#pit').className = 'pit' + (flat(L) && flat(R) ? ' flat' : '');
   $('#pit').innerHTML = [L, R].map((x, k) => `<div class="side">${card(x, `data-pick="${k}" aria-label="${esc(x.n)}"`)}<div class="np"><button data-pick="${1 - k}" aria-label="I haven’t tried ${esc(x.n)}">Haven’t tried it</button>${x.open ? `<a href="${gameUrl(x.open)}" target="_blank" aria-label="About ${esc(x.n)}, opens a new tab">About the game</a>` : ''}</div></div>`).join('') + '<span class="vs" aria-hidden="true">VS</span>';
   $('#undo').disabled = !S.cur.hist; $('#live').textContent = `${L.n} against ${R.n}`; busy = false;

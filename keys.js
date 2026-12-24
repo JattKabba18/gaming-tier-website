@@ -4,7 +4,8 @@ window.LIBRARY = Object.entries(window.GAMES).flatMap(([y, l]) => l.split('|').m
 {
 const have = new Set(window.LIBRARY.map(g => g.k));
 window.keyOf = (a, i) => {
-  if (window.GUNS.includes(i.s)) return 'gun_' + i.k;
+  /* the same gun looks different in each game, but Warzone and Call of Duty share theirs */
+  if (window.GUNS.includes(i.s)) return (/^(wz|cod)-/.test(a.id) ? 'cod' : a.id.split('-')[0]) + '_' + i.k;
   if (have.has(i.k) && a.group !== 'lo' && a.group !== 'he') return 'g_' + i.k;
   if (a.group === 'fr' && /^\d{4}$/.test(i.d)) { const m = window.LIBRARY.filter(g => g.d === i.d && ('-' + g.k + '-').includes('-' + i.k + '-')); if (m.length === 1) return 'g_' + m[0].k }
   return a.id + '_' + i.k;

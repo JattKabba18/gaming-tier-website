@@ -46,4 +46,4 @@ Until you do this, reviews, lists and loadouts work but are saved only in each v
 
 ## Credits
 
-Game details, covers and character pictures come from [IGDB.com](https://www.igdb.com). Valorant art and League of Legends art belong to Riot Games and are used under its "Legal Jibber Jabber" policy, which allows free fan projects only. Gun and console photos are from Wikimedia Commons, credited on the site. The site uses [supabase-js](https://github.com/supabase/supabase-js) (MIT licence).
+Game details, covers and character pictures come from [IGDB.com](https://www.igdb.com). Valorant art and League of Legends art belong to Riot Games and are used under its "Legal Jibber Jabber" policy, which allows free fan projects only. Pictures of guns, maps, cars and characters are listed in `pictures.js`: each line is an arena entry and the address its picture loads from, so one that stops working can be swapped there. Console photos are from Wikimedia Commons, credited on the site. The site uses [supabase-js](https://github.com/supabase/supabase-js) (MIT licence).

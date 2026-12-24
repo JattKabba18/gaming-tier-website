@@ -1,6 +1,6 @@
 /* The arenas, their entries, and the picture for each one. Shared by the front page, game pages and profiles. */
 {
-const games = window.LIBRARY, list = [], byId = {}, C = window.COVERS || {}, OPEN = window.OPENS || {};
+const games = window.LIBRARY, list = [], byId = {}, C = {...window.COVERS, ...window.PICTURES}, OPEN = window.OPENS || {};
 const add = a => { a.by = Object.fromEntries(a.items.map(i => [i.k, i])); list.push(byId[a.id] = a) };
 const GENRE = {s: 'Shooter', r: 'Role-playing', o: 'Open world', a: 'Action-adventure', b: 'Battle royale', h: 'Horror', c: 'Racing', p: 'Platformer', f: 'Fighting', t: 'Sports', i: 'Indie', g: 'Strategy', v: 'Survival', m: 'Online', e: 'Stealth', z: 'Puzzle', l: 'Cozy and sim', u: 'Roguelike'};
 for (const [id, group, q, sub, scenes, L] of ARENAS) { const sc = scenes.split(','); add({id, group, q, sub, items: L.split('|').map((e, i) => { const [n, d, s] = e.split(';'); return {k: slug(n), n, d: d || sub, s: s || sc[i % sc.length]} })}) }
@@ -21,9 +21,12 @@ function art(i, small) {
   if (f) return f.cut ? box('cut', i.p, IMG(f.f, i.n)) : box('', i.p, IMG(f.f, '', 'bg') + IMG(f.f, i.n));
   if (k === 'c') return box('tall', i.p, IMG(igdb(id), '', 'bg') + IMG(igdb(id, small ? 'cover_big' : 'cover_big_2x'), i.n));
   if (k === 'm') return box('face', i.p, IMG(face(id), '', 'bg') + IMG(face(id), i.n));
+  const [u, at] = id.split('#');
   if (k === 't') return box('face', i.p, IMG(id, i.n));
-  if (k === 'w') return box('wide', i.p, IMG(id, i.n));
-  if (k === 'x') return box('cut clear', i.p, IMG(id, i.n));
+  if (k === 'w' || k === 'p') return box(k === 'w' ? 'wide' : 'wide head', i.p, IMG(u, i.n).replace('>', at ? ` style="object-position:${+at}% 50%">` : '>'));
+  /* everything with a see-through background sits on the same soft glow; only its colour changes */
+  if ('xysq'.includes(k)) return box('cut ' + {x: 'pale', y: 'own', s: 'steel', q: 'logo'}[k], i.p, IMG(u, i.n));
+  if (k === 'z') { const [m, x, y, z] = u.split('|'); return box('spot', i.p, `<img class="fg" src="${esc(m)}" alt="${esc(i.n)} on the map" decoding="async" style="width:${z * 100}%;transform:translate(-${+x}%,-${+y}%)">`) }
   return box('scene', i.p, scene(i.n, i.s) + (k === 'g' ? IMG(igdb(id), '', 'badge') : ''));
 }
 /* three recognisable faces for an arena tile */
@@ -36,8 +39,8 @@ function faces(a) {
 }
 function cover(a) {
   const L = faces(a); if (!L.length) { const i = a.items.find(i => C[i.p]) || a.items[0]; return art(i, 1) }
-  const flat = i => PHOTOS[i.p] || /^[wx]/.test(C[i.p] || ''); if (flat(L[0])) return art(L.find(i => PHOTOS[i.p]?.cut) || L[0], 1);
+  const flat = i => PHOTOS[i.p] || /^[wxysqzp]/.test(C[i.p] || ''); if (flat(L[0])) return art(L.find(i => PHOTOS[i.p]?.cut) || L[0], 1);
   return `<span class="trio">${L.slice(0, 3).map(i => { const c = C[i.p]; return `<img src="${esc(c[0] === 'c' ? igdb(c.slice(2)) : c[0] === 'm' ? face(c.slice(2)) : c.slice(2))}" alt="${esc(i.n)}" loading="lazy" ${c[0] === 'c' ? '' : 'class="top"'}>` }).join('')}</span>`;
 }
-window.ARENA = {list, byId, YEARS, art, cover, own};
+window.ARENA = {pics: C, list, byId, YEARS, art, cover, own};
 }
