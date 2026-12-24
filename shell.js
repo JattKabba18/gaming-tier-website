@@ -18,8 +18,9 @@ const top = document.createElement('div'); top.innerHTML = `<div class="back" ar
       <strong>By genre</strong>${['Shooter', 'Role-playing', 'Adventure', 'Racing', 'Fighting', 'Sport', 'Platform', 'Strategy', 'Indie', 'Simulator'].map(g => `<a href="games.html?genre=${encodeURIComponent(g)}">${g === 'Sport' ? 'Sports' : g === 'Platform' ? 'Platformers' : g}</a>`).join('')}</div></div>
     <div><button aria-expanded="false" data-menu>Arenas ${ICON.down}</button><div class="menu" hidden>
       <a href="./#arenas">Every arena</a><a href="./#years">Game of the year</a><a href="./#arenas-fr">Franchises</a><a href="./#arenas-lo">Maps, guns and gear</a><a href="./#arenas-he">Heroes and villains</a><a href="./#arenas-ge">Genres</a><a href="./#arenas-al">All time</a><a href="./#champions">My champions</a></div></div>
+    <div><button aria-expanded="false" data-menu${cur('news')}>News and esports ${ICON.down}</button><div class="menu" hidden>
+      <a href="news.html#news">Latest news</a><a href="news.html#streams">Live streams</a><a href="news.html#coming-up">Coming up on air</a><a href="news.html#events">World events</a><a href="news.html#players">Famous players</a></div></div>
     <a href="community.html"${cur('community')}>Community</a>
-    <a href="profile.html"${cur('profile')}>My games</a>
   </nav>
   <div class="seek" role="search">${ICON.seek}<input id="seek" type="search" placeholder="Search games" autocomplete="off" aria-label="Search games"><div class="hits" id="hits" hidden></div></div>
   <span id="who"></span>
@@ -27,7 +28,7 @@ const top = document.createElement('div'); top.innerHTML = `<div class="back" ar
 </div></div></header>`;
 document.body.prepend(...top.childNodes);
 const foot = document.createElement('footer'); foot.innerHTML = `<div class="wrap foot"><a class="brand" href="./">${LOGO}<span style="display:inline">GGOAT</span></a><div>
-<nav aria-label="Footer"><a href="games.html">All games</a><a href="./#arenas">Arenas</a><a href="community.html">Community</a><a href="profile.html">My games</a><button id="credits">Picture credits</button></nav>
+<nav aria-label="Footer"><a href="games.html">All games</a><a href="./#arenas">Arenas</a><a href="news.html">News and esports</a><a href="community.html">Community</a><a href="profile.html">My games</a><button id="credits">Picture credits</button></nav>
 <p>Game details, covers and character pictures come from <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB.com</a>. Game names and artwork belong to their owners.</p>
 <p>GGOAT was created under Riot Games’ “Legal Jibber Jabber” policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.</p></div></div>`;
 document.body.append(foot);

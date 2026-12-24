@@ -5,13 +5,14 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '23 10 * * 1'   # every Monday, so new games, scores and covers stay current
+    - cron: '47 * * * *'    # every hour, just the headlines, streams and schedules
 permissions:
   contents: read
   pages: write
   id-token: write
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}   # an hourly refresh never interrupts a real publish
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -26,12 +27,40 @@ jobs:
           mkdir _site
           cp -r ./*.html ./*.css ./*.js icon.svg fonts photos vendor _site/
           if [ -f CNAME ]; then cp CNAME _site/; fi
+      - name: Fetch the last game library
+        id: last
+        uses: actions/cache/restore@v5
+        with:
+          path: library
+          key: library-${{ github.run_id }}
+          restore-keys: library-
+      - name: Reuse the library for an hourly refresh
+        id: reuse
+        run: |
+          if [ -f library/data/now.json ]; then mkdir -p _site/data; cp library/data/now.json _site/data/; cp library/data/now.json /tmp/now.json; fi
+          if [ "${{ github.event.schedule }}" = '47 * * * *' ] && [ -f library/data/library.json ]; then cp -r library/data library/covers.js _site/; echo "yes=1" >> "$GITHUB_OUTPUT"; fi
       - name: Build the game library
-        env:
+        if: steps.reuse.outputs.yes != '1'
+        env: &keys
           # both spellings of the secret names work
           IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID || secrets.IDGB_CLIENT_ID }}
           IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET || secrets.IDGB_CLIENT_SECRET }}
-        run: node tools/build.mjs _site
+        run: |
+          node tools/build.mjs _site
+          if [ -f /tmp/now.json ] && [ -d _site/data ]; then cp /tmp/now.json _site/data/; fi
+      - name: Collect news, streams and schedules
+        continue-on-error: true
+        env: *keys
+        run: node tools/now.mjs _site
+      - name: Keep the library for next time
+        run: |
+          rm -rf library; mkdir library
+          if [ -f _site/data/library.json ]; then cp -r _site/data _site/covers.js library/; fi
+      - uses: actions/cache/save@v5
+        if: hashFiles('library/data/library.json') != ''
+        with:
+          path: library
+          key: library-${{ github.run_id }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

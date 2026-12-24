@@ -4,7 +4,7 @@ Pick the greatest game of all time, two at a time, then browse a library of abou
 
 Live at https://sidhucoding.github.io/gaming-tier-website/
 
-Every change on the `main` branch publishes the site again. It also publishes itself every Monday to pick up new games, scores and covers.
+Every change on the `main` branch publishes the site again. It also publishes itself every Monday to pick up new games, scores and covers, and every hour to refresh the headlines, streams and schedules on the News and esports page. Tournaments, shows and famous players are lists in `calendar.js`; add a line when something new is announced.
 
 ## 1. IGDB keys (done)
 
