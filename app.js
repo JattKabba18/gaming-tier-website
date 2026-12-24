@@ -196,9 +196,23 @@ $('#coin').onclick = () => pick(Math.random() < .5 ? 0 : 1);
 $('#quit').onclick = () => view('home', 'arenas');
 $('#showb').onclick = () => showBracket(byId[S.cur.id], bracket(S.cur));
 addEventListener('keydown', e => { if ($('#play').hidden || $('dialog[open]') || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return; if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); pick(0) } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); pick(1) } else if (e.key === 'u') $('#undo').click() });
+/* a real tree: every match sits level with the middle of the two it came from, and a line runs from each winner to its next place */
 function showBracket(a, b) {
-  const nm = k => k ? esc(a.by[k].n) : '…';
-  sheet('Your bracket', `<div class="brk">${b.rounds.map(r => `<div><h3>${roundName(r.size)}</h3>${r.m.filter(m => m.b !== null).map(m => `<p><span class="${m.w && m.w === m.a ? 'w' : ''}">${nm(m.a)}</span><span class="${m.w && m.w === m.b ? 'w' : ''}">${nm(m.b)}</span></p>`).join('')}</div>`).join('')}</div>`, '1100px');
+  const nm = k => k ? esc(a.by[k].n) : 'To be decided', ROW = 76, BOX = 62, GAP = 34, Y = b.rounds.map(() => []), last = b.rounds.length - 1; let rows = 0;
+  const place = (r, i) => { const m = b.rounds[r]?.m[i]; if (!m || (m.b === null && !r)) return null; const from = r ? [place(r - 1, i * 2), place(r - 1, i * 2 + 1)].filter(y => y !== null) : [], y = from.length ? from.reduce((s, y) => s + y, 0) / from.length : rows++ * ROW + ROW / 2; return Y[r][i] = y };
+  place(last, 0); const H = Math.max(rows * ROW, b.champ ? 250 : 0), up = Math.max(0, (H - rows * ROW) / 2), cols = b.rounds.length + (b.champ ? 1 : 0);
+  const d = sheet('Your bracket', '<div class="brk" tabindex="0" aria-label="Every match, round by round"></div>', Math.min(1640, cols * 230 + 90) + 'px'), box = $('.brk', d);
+  const draw = () => {
+    if (!d.open || !box.isConnected) return removeEventListener('resize', draw);
+    const W = Math.max(168, Math.floor((box.clientWidth - GAP * (cols - 1)) / cols)), X = r => r * (W + GAP), full = X(cols) - GAP, lines = [[], []];
+    const cells = b.rounds.map((R, r) => R.m.map((m, i) => { const y = Y[r][i]; if (y === undefined) return ''; const top = y + up - BOX / 2, side = k => m.w && m.w === m[k];
+      if (r < last || b.champ) { const x = X(r) + W, y1 = y + up + (m.w ? (side('a') ? -1 : 1) * BOX / 4 : 0), y2 = r < last ? Y[r + 1][i >> 1] + up + (i % 2 ? 1 : -1) * BOX / 4 : y1, mid = x + GAP / 2; lines[+(!!b.champ && m.w === b.champ)].push(`M${x} ${y1}H${mid}V${y2}H${x + GAP}`) }
+      return `<p style="left:${X(r)}px;top:${top}px;width:${W}px">${['a', 'b'].map(k => `<span class="${side(k) ? 'w' : m.w ? 'l' : ''}" title="${m[k] ? nm(m[k]) : ''}">${nm(m[k])}</span>`).join('')}</p>` }).join('')).join('');
+    const w = b.champ && a.by[b.champ];
+    box.innerHTML = `<div class="heads" style="width:${full}px">${[...b.rounds.map(R => roundName(R.size)), ...(w ? ['Champion'] : [])].map((n, r) => `<h3 style="left:${X(r)}px;width:${W}px">${n}</h3>`).join('')}</div><div class="tree" style="width:${full}px;height:${H}px"><svg width="${full}" height="${H}" aria-hidden="true"><path d="${lines[0].join('')}"/><path class="g" d="${lines[1].join('')}"/></svg>${cells}${w ? `<div class="top1" style="left:${X(last + 1)}px;top:${Y[last][0] + up + (b.rounds[last].m[0].w === b.rounds[last].m[0].a ? -1 : 1) * BOX / 4}px;width:${W}px"><span class="pic">${art(w, 1)}</span><b>${esc(w.n)}</b></div>` : ''}</div>`;
+    box.classList.toggle('tall', box.scrollHeight > box.clientHeight + 2);
+  };
+  draw(); addEventListener('resize', draw);
 }
 
 /* ---------- champion ---------- */
