@@ -1,0 +1,18 @@
+/* Words that don't belong on the site. The same rules run in the database (schema.sql), so they can't be skipped.
+   The lists are written in ROT13 (every letter moved 13 places), so nobody has to read them to work on the code. */
+{
+const back = s => s.replace(/[a-z]/gi, c => String.fromCharCode((c <= 'Z' ? 90 : 122) >= (c = c.charCodeAt(0) + 13) ? c : c - 26));
+const TEXT = new RegExp(back('s+h+p+x|(^|[^n-m])(shx|spx|shd)(f|re|ref|vat|va|rq)?([^n-m]|$)|(^|[^n-m])(ohyy|ubefr|ncr|ong|qbt|qvc|qhzo|puvpxra|wnpx)?f+u+v+g+|(^|[^n-m])p+h+a+g+(f|l|vfu)?([^n-m]|$)|(^|[^n-m])o+v+g+p+u+(rf|l|vat|va|rq|vrfg)?([^n-m]|$)|(^|[^n-m])(qhzo|wnpx)?(nff|nefr)ubyrf?([^n-m]|$)|pbpxfhpx|(^|[^n-m])qvpx(urnq|snpr|fhpxre|jnq)f?([^n-m]|$)|(^|[^n-m])(chffl|chffvrf|gjngf?|jnax(f|re|ref|vat|rq)?|wvmm|phz(f|zvat|fubg|fubgf)?|qvyqbf?|(oybj|unaq|evz) ?wbof?|zvysf?|gvgf|gvgg(l|vrf)|obbof?|fyhgf?|fyhggl|juberf?|uragnv)([^n-m]|$)|(^|[^n-m])cbea|(^|[^n-m])(fnaq)?a+v+t+t+(re|n|nu|nm|hu)f?([^n-m]|$)|(^|[^n-m])(sntf?|sntt?bgf?|snttl|xvxrf?|tbbxf?|fcvpf?|jrgonpxf?|genaa(l|vrf)|ergneq(f|rq)?|ornaref?|enturnqf?|gbjryurnqf?|furznyrf?|xlf)([^n-m]|$)|(^|[^n-m])s[^n-m]+h[^n-m]+p[^n-m]+x([^n-m]|$)|(^|[^n-m])f[^n-m]+u[^n-m]+v[^n-m]+g([^n-m]|$)|(^|[^n-m])p[^n-m]+h[^n-m]+a[^n-m]+g([^n-m]|$)|(^|[^n-m])o[^n-m]+v[^n-m]+g[^n-m]+p[^n-m]+u([^n-m]|$)|(^|[^n-m])a[^n-m]+v[^n-m]+t[^n-m]+t[^n-m]+r[^n-m]+e([^n-m]|$)|(^|[^n-m])a[^n-m]+v[^n-m]+t[^n-m]+t[^n-m]+n([^n-m]|$)|(^|[^n-m])s[^n-m]+n[^n-m]+t[^n-m]+t[^n-m]+b[^n-m]+g([^n-m]|$)'));
+const NAME = new RegExp(back('s+h+p+x|(^|_)sh(x|d|pp)(re|h|lbh|vat)?f?(_|$)|(^|[^nbh])f+u+v+g|phag|o+v+g+p+u|(nff|nefr)_?ubyr|pbpx_?fhpx|(^|_)pbpxf?(_|$)|(ovt|zl|lbhe|fznyy|gval|uhtr|uneq|fhpx|yvpx)_?qvpx|qvpx_?(urnq|snpr|fhpx|cvp|cvpf|jnq)|chffl|chffvrf|qvyqb|wvmm|cravf|intvan|fyhg|juber|cbea|uragnv|oybj_?wbo|unaq_?wbo|evz_?wbo|tnat_?onat|znfgheong|betnfz|rwnphyng|(^|_)(gjngf?|jnax(re|ref|vat)?|gvgf|gvgg(l|vrf)|obbo(f|vrf)?|phz(f|zvat|fubg|qhzc|fyhg)?|nany|nahf|zvysf?|frk(l|gvat)?|ahqrf?|encr(f|q)?|encvat|vaprfg|sntf?|xvxrf?|tbbxf?|fcvpf?|crqbf?|xlf|xxx|qlxrf?|puvaxf?)(_|$)|a+v+t+t+(re|n)|sntt?bg|jrgonpx|genaal|genaavrf|ergneq|ornare|enturnq|gbjryurnq|furznyr|encvfg|zbyrfg|cnrqb|crqbcu|crqbs|orfgvnyvg|arpebcuvy|uvgyre|anmv|(^|_)urvy_|trfgncb|ubybpnhfg|ylapu_?zbo|juvgr_?cbjre|xvyy_?lbhefrys|puvyq_?nohf'));
+const GLUED = new RegExp(back('s+h+p+x|a+v+t+t+(re|n)|sntt?bg|uvgyre'));
+const FINE = new RegExp(back('fphagubecr|gurencvfg|nfuxranmv|zvfuvg|fuvvgnxr|fuvgmh|fuvgnxr|fuvgnen|fuvggvz|ergneqnag|ornarel|anmvbanyr|cbeaguvc'), 'g'), HELD = new RegExp(back('^(nqzva|nqzvavfgengbe|zbqrengbe|zbq|zbqf|fhccbeg|uryc|fgnss|grnz|bssvpvny|flfgrz|ebbg|bjare|xnngvn|xnngvn_?(nqzva|fhccbeg|uryc|fgnss|grnz|bssvpvny|zbq)|fgrnz|kobk|cynlfgngvba|avagraqb|ahyy|haqrsvarq|nabalzbhf|qryrgrq|rirelbar|zr|lbh|cynlre)$'));
+const flat = s => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f\u200b-\u200f\u2060\ufeff\u00ad]/g, ''), LEET = {0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', '$': 's', '!': 'i', 9: 'g'};
+const leet = (s, re) => s.replace(re, c => LEET[c]);
+window.WORDS = {
+  /* numbers on their own stay numbers: "455 hours" is not a word */
+  text: s => TEXT.test(leet(flat(s).toLowerCase().replace(/(^|\s)["'([]*[$@#]?[0-9][0-9.,:\/%$!+-]*["')\]]*(?=\s|$)/g, '$1 ').replace(/!+(?![a-z0-9])/g, ' '), /[013457@$!]/g).replace(FINE, ' ')),
+  /* usernames have no spaces, so capitals, _ and digits are looked through, but years are left alone */
+  name: s => { const x = leet(flat(s).replace(/(19|20)[0-9][0-9]/g, '').replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase(), /[0134579]/g).replace(FINE, '-'); return NAME.test(x) || GLUED.test(x.replace(/_/g, '')) },
+  held: s => HELD.test(String(s).toLowerCase())
+};
+}

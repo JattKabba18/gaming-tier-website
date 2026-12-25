@@ -37,7 +37,7 @@ document.body.prepend(...top.childNodes);
 const foot = document.createElement('footer'), COLS = {
   Explore: [['All games', 'games.html'], ['Arenas', 'arenas.html'], ['Game quiz', 'arenas.html#quiz'], ['News and esports', 'news.html'], ['Community', 'community.html'], ['My space', 'profile.html']],
   Discover: [['Top rated', 'games.html?sort=rating'], ['New releases', 'games.html?sort=new'], ['Coming soon', 'games.html?show=soon'], ['Game of the year', 'arenas.html#years'], ['World events', 'news.html#events']],
-  'Get involved': [['Feedback', 'feedback.html'], ['Changelog', 'changelog.html'], ['Discord']],
+  'Get in touch': [...(window.CONFIG?.contact ? [['Email support', 'mailto:' + CONFIG.contact]] : []), ['Feedback', 'feedback.html'], ['Changelog', 'changelog.html'], ['Discord']],
   Legal: [['Terms and conditions', 'terms.html'], ['Privacy policy', 'privacy.html'], ['Copyright and credits', 'credits.html'], ['Cookie settings']]}; /* no address yet = shown as coming soon */
 foot.innerHTML = `<div class="wrap"><div class="foot"><div class="fabout"><a class="brand" href="./" aria-label="KaaTia home">${LOGO}</a><p>Crown the greatest games, two at a time. Keep track of what you play, and find what to play next.</p></div>${Object.entries(COLS).map(([t, L]) => `<nav aria-label="${t}"><h2>${t}</h2>${L.map(([n, u]) => u ? `<a href="${u}">${n}</a>` : `<span>${n} <i>Soon</i></span>`).join('')}</nav>`).join('')}</div><div class="fend"><span>© 2026 KaaTia</span><button id="totop">Back to top</button></div></div>`;
 document.body.append(foot);

@@ -1,7 +1,10 @@
 {
 const Q = new URLSearchParams(location.search), who = Q.get('u'), one = Q.get('list'), M = $('#me');
 const NAMES = {playing: 'Playing', played: 'Played', want: 'Wishlist', dropped: 'Dropped'}, many = (n, a, b) => `<span><b>${n}</b> ${n === 1 ? a : b}</span>`;
-let tab = location.hash.slice(1) || (one ? 'lists' : 'games'), st = '', P, mine, D = {}, run = 0;
+const HAVE = ['games', 'lists', 'loadouts', 'reviews', 'champions', 'played', 'steam', 'xbox', 'retro', 'connect'], hash = () => { const h = location.hash.slice(1); return HAVE.includes(h) ? h : '' };
+let tab = hash() || (one ? 'lists' : 'games'), st = '', P, mine, D = {}, S = {}, run = 0;
+const I = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const PIC = {games: '<path d="M7 7h10a5 5 0 0 1 5 5.500c0 4-2.500 5-4 3.500L16 14H8l-2 2c-1.500 1.500-4 .5-4-3.500A5 5 0 0 1 7 7Z"/><path d="M8 9.500v3M6.500 11h3M16 11h.01"/>', lists: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>', loadouts: '<path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 13 9 5 9-5"/>', reviews: '<path d="m12 3 2.700 5.700 6.300.8-4.600 4.300 1.200 6.200-5.600-3-5.600 3 1.200-6.200L3 9.500l6.300-.8Z"/>', champions: '<path d="M4 17 3 7l5 4 4-6 4 6 5-4-1 10ZM5 20h14"/>', played: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', plat: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/>', connect: '<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>', name: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>', pw: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', out: '<path d="M14 4h5v16h-5M4 12h11M11 8l4 4-4 4"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>', talk: '<path d="M4 5h16v11H9l-5 4Z"/>', shield: '<path d="M12 3 4 6v6c0 5 4 8 8 9 4-1 8-4 8-9V6Z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', down: '<path d="m6 9 6 6 6-6"/>'};
 async function load() {
   await ACC.ready;
   /* back from Steam's own page */
@@ -10,25 +13,43 @@ async function load() {
   if (who && ACC.cloud) { P = await ACC.profile(who); if (!P) return void (M.innerHTML = `<div class="none glass"><p>There is no player called ${esc(who)}.</p><a class="btn main" href="community.html">Meet the community</a></div>`) } else P = ACC.user ? {id: ACC.user.id, username: ACC.user.name} : null;
   if (!P) { M.innerHTML = `<div class="none glass"><p>Log in to keep track of your games, build lists and loadouts, and write reviews that show on each game’s page.</p><button class="btn main" id="in">Log in</button><button class="btn" id="up">Create an account</button></div>`; $('#in').onclick = () => ACC.need(); $('#up').onclick = () => ACC.user || ACC.login('up'); return }
   mine = ACC.user?.id === P.id;
-  const [shelf, lists, loadouts, reviews, champs, steam] = await Promise.all([ACC.shelf(P.id), ACC.lists({user: P.id}), ACC.loadouts({user: P.id, limit: 300}), ACC.reviews({user: P.id, limit: 300}), ACC.champions(P.id), ACC.steam(P.id).catch(() => null)]);
-  if (me !== run) return; let c = champs; if (mine && !c) try { c = JSON.parse(localStorage.getItem('kaatia1') || '{}').champs } catch (e) {}
+  const [shelf, lists, loadouts, reviews, champs, plats] = await Promise.all([ACC.shelf(P.id), ACC.lists({user: P.id}), ACC.loadouts({user: P.id, limit: 300}), ACC.reviews({user: P.id, limit: 300}), ACC.champions(P.id), PLAT.load(P.id)]);
+  if (me !== run) return; S = plats; const steam = S.steam; if (!mine && !hash() && !one && tab === 'games' && !shelf.length) tab = reviews.length ? 'reviews' : loadouts.length ? 'loadouts' : lists.length ? 'lists' : tab; let c = champs; if (mine && !c) try { c = JSON.parse(localStorage.getItem('kaatia1') || '{}').champs } catch (e) {}
   D = {shelf, lists, loadouts, reviews, steam, champs: Object.entries(c || {}).filter(([a, k]) => ARENA.byId[a]?.by[k]).reverse()}; draw();
 }
+/* the panel on the left: every link and button, in groups */
+function groups() {
+  const n = k => D[k === 'champions' ? 'champs' : k === 'games' ? 'shelf' : k].length, cloud = ACC.cloud, sec = (k, t, i, c) => ({k, t, i: i || k, c});
+  const plat = !cloud ? [] : [...(mine || PLAT.any(S) ? [sec('played', 'All platforms')] : []), ...['steam', 'xbox', 'retro'].filter(p => S[p]).map(p => sec(p, PLAT.NAME[p], 'plat', S[p].total)), ...(mine || Object.keys(S.tags).length ? [sec('connect', mine ? 'Connections' : 'Find them on')] : [])];
+  const G = [['Library', [sec('games', 'Games', 0, n('games')), sec('lists', 'Lists', 0, n('lists'))]], [mine ? 'Your posts' : 'Posts', [sec('loadouts', 'Loadouts', 0, n('loadouts')), sec('reviews', 'Reviews', 0, n('reviews')), sec('champions', 'Champions', 0, n('champions'))]], ['Platforms', plat]];
+  if (mine && cloud) G.push(['Account', [{id: 'name', t: 'Change username', i: 'name'}, ...(ACC.user.mail ? [{id: 'pw', t: 'Change password', i: 'pw'}] : []), {id: 'out', t: 'Log out', i: 'out'}]]);
+  if (mine) G.push(['Help', [...(CONFIG.contact ? [{href: 'mailto:' + CONFIG.contact, t: 'Email support', i: 'mail'}] : []), {href: 'feedback.html', t: 'Send feedback', i: 'talk'}, {href: 'privacy.html', t: 'Privacy', i: 'shield'}]]);
+  return G.filter(g => g[1].length);
+}
+const TITLE = () => Object.fromEntries(groups().flatMap(g => g[1]).filter(x => x.k).map(x => [x.k, x.t]));
+const face = () => { const t = PLAT.any(S) ? [S.steam, S.xbox].reduce((a, l) => a + (l?.minutes || 0), 0) + S.hours.filter(h => !S[h.platform]).reduce((a, h) => a + h.minutes, 0) : 0; return `${avatar(P.username)}<div><h1>${mine && ACC.user.device ? 'My games' : esc(P.username)}</h1><p class="stat">${many(D.shelf.length, 'game', 'games')}${t ? `<span><b>${STEAM.hours(t)}</b> hours</span>` : ''}</p></div>` };
 function draw() {
-  document.title = `${mine ? 'My games' : P.username} | KaaTia`;
-  M.innerHTML = `<div class="id">${avatar(P.username)}<div><h1>${mine && ACC.user.device ? 'My games' : esc(P.username)}</h1><p class="stat">${many(D.shelf.length, 'game', 'games')}${many(D.reviews.length, 'review', 'reviews')}${many(D.loadouts.length, 'loadout', 'loadouts')}${many(D.lists.length, 'list', 'lists')}${D.steam ? `<span><b>${STEAM.hours(D.steam.minutes)}</b> hours on Steam</span>` : ''}</p></div>${mine ? `<div class="row">${ACC.cloud ? (D.steam ? '' : `<button class="btn main small" data-steam="on">${STEAM.LOGO}Connect Steam</button>`) + '<button class="btn small" id="name">Change username</button>' + (ACC.user.mail ? '<button class="btn small" id="pw">Change password</button>' : '') + '<button class="btn small" id="out">Log out</button><button class="btn small" id="gone">Delete account</button>' : ''}</div>` : ''}</div>${mine ? SOCIAL.note() : ''}
-  <div class="tabs" role="group" aria-label="Show" style="margin-top:16px">${[['games', 'Games'], ['lists', 'Lists'], ['loadouts', 'Loadouts'], ['reviews', 'Reviews'], ['champions', 'Champions'], ...(ACC.cloud && (mine || D.steam) ? [['steam', 'Steam']] : [])].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${k === tab}">${n}</button>`).join('')}</div><div id="body"></div>`;
-  if (mine && ACC.cloud) {
-    $('#out').onclick = () => ACC.logout(); if ($('#pw')) $('#pw').onclick = () => ACC.newPassword();
-    $('#name').onclick = () => { const d = sheet('Change username', `<form style="display:grid;gap:16px"><label class="f">Username<input class="field" name="n" maxlength="20" value="${esc(P.username)}"></label><p class="err" role="alert"></p><div class="row"><button class="btn main">Save username</button></div></form>`, '440px'); $('form', d).onsubmit = async e => { e.preventDefault(); try { await ACC.rename(e.target.n.value.trim()); d.close(); toast('Username saved.') } catch (x) { $('.err', d).textContent = x.message } } };
-    $('#gone').onclick = () => SOCIAL.sure('Delete your account?', 'Your games, lists, loadouts, reviews, champions and Steam link are deleted with it. This can’t be undone.', 'Delete my account', () => ACC.erase());
-  }
-  body();
+  document.title = `${mine ? 'My games' : P.username} | KaaTia`; const T = TITLE(); if (!T[tab] && !(mine && ACC.cloud && ['steam', 'xbox', 'retro'].includes(tab))) tab = 'games';
+  M.innerHTML = `<div class="prof"><aside class="pside glass"><div class="id">${face()}</div><button class="btn" id="pmenu" aria-expanded="false" aria-controls="pnav"><span>${T[tab] || PLAT.NAME[tab]}</span>${I(PIC.down)}</button><nav id="pnav" aria-label="Profile">${groups().map(([t, L]) => `<div><h2>${t}</h2>${L.map(x => x.href ? `<a href="${esc(x.href)}">${I(PIC[x.i])}<span>${x.t}</span></a>` : `<button ${x.k ? `data-tab="${x.k}" ${x.k === tab ? 'aria-current="true"' : ''}` : `id="${x.id}"`}>${x.k === 'steam' ? STEAM.LOGO : I(PIC[x.i])}<span>${x.t}</span>${x.c ? `<i>${x.c.toLocaleString()}</i>` : ''}</button>`).join('')}</div>`).join('')}${mine && ACC.cloud ? `<button class="btn danger" id="gone">${I(PIC.bin)}Delete account</button>` : ''}</nav></aside>
+  <div class="pmain">${mine ? SOCIAL.note() : ''}<h2 id="sec" tabindex="-1"></h2><div id="body"></div></div></div>`;
+  const m = $('#pmenu'); m.onclick = () => m.setAttribute('aria-expanded', $('.pside').classList.toggle('open'));
+  if (mine && ACC.cloud) { $('#out').onclick = () => ACC.logout(); if ($('#pw')) $('#pw').onclick = () => ACC.newPassword(); $('#name').onclick = () => ACC.newName(); $('#gone').onclick = gone }
+  PLAT.onTags = draw; body();
+}
+/* deleting an account: the button only works once the username is typed out */
+function gone() {
+  const d = sheet('Delete your account?', `<form style="display:grid;gap:16px" autocomplete="off"><p>This deletes your username, games, lists, loadouts, reviews, champions, feedback and every linked platform. <strong>It can’t be undone, and nobody can bring it back.</strong></p><label class="f"><span>To confirm, type your username: <b class="copyme">${esc(P.username)}</b></span><input class="field" name="n" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20"></label><p class="err" role="alert"></p><div class="row"><button class="btn danger" disabled>Delete my account forever</button><button type="button" class="btn" data-close>Keep my account</button></div>${CONFIG.contact ? `<p class="soft" style="font-size:15px">Is something not working? Write to <a href="mailto:${esc(CONFIG.contact)}">${esc(CONFIG.contact)}</a> first. We may be able to fix it.</p>` : ''}</form>`, '480px'), f = $('form', d), b = $('.danger', f), right = () => f.n.value.trim().toLowerCase() === P.username.toLowerCase();
+  f.n.oninput = () => { b.disabled = !right() }; f.n.focus();
+  f.onsubmit = async e => { e.preventDefault(); if (!right()) return; b.disabled = true; try { await ACC.erase(f.n.value.trim()); d.close(); toast('Your account has been deleted.') } catch (x) { $('.err', f).textContent = x.message; b.disabled = false } };
 }
 const empty = (t, b, id) => `<div class="none glass"><p>${t}</p>${mine && b ? `<button class="btn main" id="${id}">${b}</button>` : ''}</div>`;
 function body() {
   const B = $('#body'), pick = (t, f) => SOCIAL.pickGame(t, f);
+  $('#sec').textContent = one && tab === 'lists' ? '' : TITLE()[tab] || PLAT.NAME[tab]; $('#pmenu span').textContent = TITLE()[tab] || PLAT.NAME[tab];
   if (tab === 'steam' && ACC.cloud) STEAM.draw(B, D.steam, mine);
+  else if (tab === 'played') PLAT.draw(B, S, mine);
+  else if (tab === 'xbox' || tab === 'retro') PLAT.draw(B, S, mine, tab);
+  else if (tab === 'connect') PLAT.connect(B, S, mine);
   else if (tab === 'games') {
     const L = D.shelf.filter(g => !st || g.status === st), n = k => D.shelf.filter(g => g.status === k).length;
     B.innerHTML = D.shelf.length ? `<div class="bar2"><div class="tabs">${[['', 'All ' + D.shelf.length], ...Object.entries(NAMES).map(([k, v]) => [k, `${v} ${n(k)}`])].map(([k, v]) => `<button data-st="${k}" aria-pressed="${k === st}">${v}</button>`).join('')}</div>${mine ? '<button class="btn" id="addg">Add a game</button>' : ''}</div><div class="shelf">${L.map(g => `<a class="gc" href="${gameUrl(g.game)}"><span class="pic"><img src="${igdb(g.cover)}" alt="${esc(g.name)} cover" loading="lazy"></span><span><b>${esc(g.name)}</b><span class="by"><span class="st">${NAMES[g.status]}</span></span></span></a>`).join('') || '<p class="soft">Nothing here yet.</p>'}</div>` : empty(mine ? 'Your games go here. Add what you’re playing, what you’ve finished and what’s next.' : 'No games here yet.', 'Add a game', 'addg');
@@ -44,9 +65,12 @@ function body() {
   else if (tab === 'reviews') { B.innerHTML = D.reviews.length ? `<div class="cards">${D.reviews.map(r => SOCIAL.review(r, 1)).join('')}</div>` : empty(mine ? 'You haven’t reviewed a game yet.' : 'No reviews yet.', 'Review a game', 'newr'); if ($('#newr')) $('#newr').onclick = () => pick('Which game did you play?', (g, d) => { d.onclick = null; SOCIAL.writeReview(g) }) }
   else B.innerHTML = D.champs.length ? `<div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">${D.champs.map(([a, k]) => { const A = ARENA.byId[a], i = A.by[k]; return `<a class="gc" href="${i.open ? gameUrl(i.open) : 'arenas.html#' + a}"><span class="pic">${ARENA.art(i, 1)}</span><span><b>${esc(i.n)}</b><span class="by">${esc(A.q)}</span></span></a>` }).join('')}</div>` : `<div class="none glass"><p>${mine ? 'Finish an arena and your winner shows up here.' : 'No champions yet.'}</p>${mine ? '<a class="btn main" href="arenas.html#arenas">Choose an arena</a>' : ''}</div>`;
 }
-M.addEventListener('click', e => { const b = e.target.closest('[data-tab],[data-st]'); if (!b) return; if (b.dataset.tab) { if (one) return void (location.href = `profile.html${who ? '?u=' + encodeURIComponent(who) : ''}#${b.dataset.tab}`); tab = b.dataset.tab; history.replaceState(null, '', '#' + tab); $$('[data-tab]').forEach(x => x.setAttribute('aria-pressed', x === b)) } else st = b.dataset.st; body() });
-const again = () => load().catch(e => toast(e.message));
-M.addEventListener('click', e => { const b = e.target.closest('[data-steam]'); if (b) { again.mine = mine; STEAM.act(b.dataset.steam, b, D.steam, $('#body'), again) } }); onCols(document.querySelector('main'), 'shelf', () => { if (tab === 'steam' && $('#body')) body() });
+const phone = matchMedia('(max-width:980px)');
+const go2 = t => { tab = t; history.replaceState(null, '', '#' + t); $$('#pnav [data-tab]').forEach(x => x.toggleAttribute('aria-current', x.dataset.tab === t)); $$('#pnav [aria-current]').forEach(x => x.setAttribute('aria-current', 'true')); $('.pside').classList.remove('open'); $('#pmenu').setAttribute('aria-expanded', false); body(); if (phone.matches || $('#sec').getBoundingClientRect().top < 0) scrollTo({top: phone.matches ? 0 : $('.prof').offsetTop - 110}) };
+M.addEventListener('click', e => { const b = e.target.closest('[data-tab],[data-st]'); if (!b) return; e.preventDefault(); if (b.dataset.tab) { if (one) return void (location.href = `profile.html${who ? '?u=' + encodeURIComponent(who) : ''}#${b.dataset.tab}`); go2(b.dataset.tab) } else { st = b.dataset.st; body() } });
+addEventListener('hashchange', () => { const h = hash(); if (h && h !== tab && $('#pnav')) go2(h) });
+const again = t => { if (typeof t === 'string') { tab = t; history.replaceState(null, '', '#' + t) } return load().catch(e => toast(e.message)) };
+M.addEventListener('click', e => { const b = e.target.closest('[data-steam],[data-plat]'); if (!b || !$('#body')) return; again.mine = mine; if (b.dataset.steam) STEAM.act(b.dataset.steam, b, D.steam, $('#body'), again); else PLAT.act(b, S, $('#body'), again) }); onCols(document.querySelector('main'), 'shelf', () => { if (!$('#body')) return; if (tab === 'steam') body(); else if (PLAT.fill && $('#pl')) PLAT.fill() });
 SOCIAL.wire(M, (k, id) => D[k + 's']?.find(r => r.id === id));
 const go = () => load().catch(e => { M.innerHTML = `<div class="none glass"><p>${esc(e.message)}</p><button class="btn main" onclick="location.reload()">Try again</button></div>` }); ACC.on(go); go();
 }

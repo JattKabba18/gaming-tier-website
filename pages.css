@@ -25,11 +25,31 @@
 @media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr);gap:0}.cols>div{gap:38px}}
 @media(max-width:620px){.ban{height:300px;margin-bottom:-170px}.top2{grid-template-columns:minmax(0,1fr)}.cov{width:min(230px,62vw)}.ttl .btn,.ttl select.field{flex:1 1 auto}.shots{grid-auto-columns:84%}}
 
-/* profile */
-.id{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;margin-bottom:26px}.id .av{width:86px;height:86px;font-size:38px}.id .btn{margin-left:0}.id .row{margin-left:auto}
-.stat{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:8px;color:var(--soft)}.stat b{color:var(--ink)}
+/* profile: everything to press is in the panel on the left. On small screens the panel folds into one button */
+.prof{display:grid;grid-template-columns:clamp(250px,19vw,310px) minmax(0,1fr);gap:clamp(22px,2.6vw,46px);align-items:start}
+.pside{border-radius:26px;padding:20px 16px}.id{display:flex;gap:14px;align-items:center;padding:0 6px 4px}.id .av{width:64px;height:64px;font-size:29px}.page .id h1{font-size:clamp(25px,2vw,32px);overflow-wrap:anywhere}
+.stat{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:5px;color:var(--soft);font-size:14px}.stat b{color:var(--ink)}
+#pmenu{display:none}#pnav>div{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}#pnav h2{font:600 14px/1.3 Figtree,sans-serif;color:var(--soft);margin:0 8px 5px}
+#pnav>div>button,#pnav a{display:flex;align-items:center;gap:12px;width:100%;min-height:42px;padding:7px 10px;border-radius:12px;font-weight:600;text-decoration:none;transition:background .15s}#pnav>div>button:hover,#pnav a:hover{background:rgba(255,244,226,.12)}#pnav svg{width:19px;height:19px;flex:none;opacity:.85}#pnav span{flex:1}#pnav i{font-style:normal;font-weight:500;color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
+#pnav [aria-current],#pnav>div>button[aria-current]:hover{background:var(--gold);color:#2a1f1c}#pnav [aria-current] i{color:inherit}#pnav .danger{width:100%;margin-top:18px}
+.btn.danger{background:#b5443c;color:#fff;border-color:transparent}.btn.danger:hover{background:#c5534a}.copyme{color:var(--gold);user-select:all;overflow-wrap:anywhere}
+#sec{font-size:clamp(32px,3.2vw,50px)}#sec:empty{display:none}.pmain .guest{margin:0 0 20px}.pmain .sth:first-child{margin-top:0}
+@media(max-width:980px){.prof{grid-template-columns:minmax(0,1fr);gap:22px}.pside{padding:16px}.id .av{width:56px;height:56px;font-size:26px}#pmenu{display:flex;width:100%;margin-top:14px;justify-content:space-between}#pmenu svg{transition:transform .2s}#pmenu[aria-expanded=true] svg{transform:rotate(180deg)}#pnav{display:none}.pside.open #pnav{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0 18px}#pnav .danger{grid-column:1/-1}}
+/* a username while you type it */
+.ns{display:block;font-weight:500;font-size:14px;color:var(--soft);min-height:21px}.ns.yes{color:#a9dcc9}.ns.no{color:#ffc4ae}
+/* games from every platform */
+.pf{display:inline-block;font-style:normal;font-weight:600;font-size:13px;line-height:1.3;padding:3px 9px;border-radius:8px;background:rgba(255,244,226,.13);white-space:nowrap}.pf.steam{background:#33506b}.pf.xbox{background:#2f6146}.pf.retro{background:#6d5630}.pf.playstation{background:#3d4a86}.pf.nintendo{background:#7d3f48}.pfs{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.find{width:auto;flex:0 1 280px}.bar2 .tabs{min-width:0}.from{display:flex;gap:9px;align-items:center;color:var(--soft);font-size:15px;margin-top:22px}.from svg{width:20px;height:20px;flex:none}.from b{color:var(--ink)}
+.cxs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}.cx,.cxb{border-radius:22px;padding:22px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}.cx h3,.cxb h3{font-size:28px;display:flex;gap:10px;align-items:center}.cx h3 svg{width:26px}.cx>p:nth-of-type(1){flex:1;color:#e4dccf}.cx .ok{color:#a9dcc9;overflow-wrap:anywhere}.soon{color:var(--gold);font-weight:600}.cxb{margin-top:16px}.cxb>p{max-width:72ch;color:#e4dccf}
+#tagf{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}#tagf .err,#tagf .row{grid-column:1/-1}.hl{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:4px 28px}.hl li{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:4px 0}
+.tagr{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:0}.tagr div{border:1px solid var(--line);background:rgba(255,244,226,.07);border-radius:16px;padding:14px 16px}.tagr dt{color:var(--soft);font-size:14px}.tagr dd{margin:2px 0 0;font-weight:650;overflow-wrap:anywhere}
+.steps{margin:0;padding-left:22px;display:grid;gap:14px}.steps .row{margin-top:8px}#lc{font:700 20px/1.2 ui-monospace,Consolas,monospace;padding:9px 14px;border-radius:12px;background:var(--well);border:1px solid var(--line);user-select:all}
+/* your own numbers on a game's page */
+#yours{position:relative;margin-top:26px;border-radius:24px;padding:clamp(16px,1.8vw,26px)}.yt{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 24px;margin-bottom:16px}.yt h2{font-size:clamp(26px,2.4vw,36px)}.tot b{font:850 38px/1 var(--show);color:var(--gold)}
+.yf{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:16px}.yf>div{border-radius:16px;padding:15px 17px;background:var(--well);border:1px solid var(--line)}.yf h3{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:9px;font:650 16px/1.3 Figtree,sans-serif}.yf p b{display:block;font-size:21px;line-height:1.25}.yf small{display:block;color:var(--soft);font-size:14px}.ach{margin-top:10px;font-size:15px}.bar1{display:block;height:8px;border-radius:8px;background:rgba(255,244,226,.16);overflow:hidden;margin-top:6px}.bar1 i{display:block;height:100%;border-radius:8px;background:var(--gold)}.lat li+li{margin-top:8px}.lat li b{font-weight:600}
+.yb{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:center}.yb .from{margin:0;flex:1 1 320px}
+@media(max-width:620px){.find{flex:1 1 100%}.yb .btn{flex:1 1 auto}}
 #body{margin-top:22px}.bar2{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:18px}.gc .st{color:var(--gold);font-weight:600}
-@media(max-width:620px){.id .row{margin-left:0}}
 .gc .pic .art{position:absolute;inset:0}.gc .pic .art img{object-fit:contain}.gc .pic .art.tall .fg{object-fit:cover;padding:0}
 
 /* your rating, above the buttons on a game page */

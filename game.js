@@ -64,6 +64,7 @@ async function start() {
       <div class="row"><span id="mine" style="display:contents">${adder()}</span><button class="btn" id="addlist">Add to a list</button><button class="btn" data-do="loadout">${build}</button>${soon ? '' : `<a class="btn" href="quiz.html?g=${encodeURIComponent(s)}">Take the quiz</a>`}</div></div>
     <div class="rate"><div id="ours" hidden></div>${ring(G.pl[0], 100, 'Players', G.pl[1] ? many(G.pl[1], 'rating on IGDB', 'ratings on IGDB') : 'Not rated yet', 'var(--gold)')}${ring(G.cr[0], 100, 'Critics', G.cr[1] ? many(G.cr[1], 'critic review', 'critic reviews') : 'No reviews yet', 'var(--sea)')}</div>
   </div>
+  <section id="yours" class="glass" hidden></section>
   <nav class="jump" aria-label="On this page"><a href="#about">About</a><a href="#buy">Where to buy</a>${G.sh.length || G.vid.length ? '<a href="#media">Pictures and trailers</a>' : ''}${G.age ? '<a href="#ages">Age ratings</a>' : ''}${G.lang ? '<a href="#langs">Languages</a>' : ''}<a href="#reviews">Reviews</a><a href="#loadouts">${KW === 'setup' ? 'Setups' : 'Loadouts'}</a>${in_.length ? '<a href="#arenas">Arenas</a>' : ''}${G.sim.length ? '<a href="#similar">Similar games</a>' : ''}</nav>
   <div class="cols"><div>
     <section id="about"><h2>About</h2><p class="big">${esc(G.a) || 'There is no description yet.'}</p>${G.st && G.st !== G.a ? `<p class="big" id="story" style="margin-top:14px" tabindex="-1" hidden>${esc(G.st)}</p><button class="link" id="tell" aria-expanded="false" aria-controls="story" style="margin-top:14px">Read the story</button>` : ''}</section>
@@ -109,6 +110,7 @@ function wireStars() {
 function shot(i) { const n = G.sh.length; i = (i + n) % n; const d = sheet(`Picture ${i + 1} of ${n}`, `<div class="view"><img src="${igdb(G.sh[i], '1080p')}" alt="${esc(G.n)} screenshot ${i + 1}"></div><div class="row" style="justify-content:center"><button class="btn" data-go="-1">Previous</button><button class="btn" data-go="1">Next</button></div>`, '1400px'); d.onclick = e => { const b = e.target.closest('[data-go]'); if (b) shot(i + +b.dataset.go) }; d.onkeydown = e => { if (e.key === 'ArrowLeft') shot(i - 1); if (e.key === 'ArrowRight') shot(i + 1) } }
 const mineNow = async () => { await ACC.ready; /* so we know who is logged in */ return ACC.user ? (await ACC.reviews({game: s, user: ACC.user.id}).catch(() => []))[0] : null };
 async function refresh() {
+  ACC.ready.then(() => PLAT.onGame($('#yours'), s, G)).catch(e => console.error(e));
   const fail = id => e => { $(id).innerHTML = `<p class="soft">${esc(e.message)}</p>`; return null };
   const [st, sc, a, b, my] = await Promise.all([ACC.status(s).catch(() => ''), ACC.score(s).catch(() => null), ACC.reviews({game: s}).catch(fail('#rv')), ACC.loadouts({game: s}).catch(fail('#lo')), mineNow()]);
   ST = st || ''; showAdd();

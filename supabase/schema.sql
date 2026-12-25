@@ -155,12 +155,7 @@ end $$;
 drop trigger if exists new_player on auth.users;
 create trigger new_player after insert on auth.users for each row execute function public.new_player();
 
--- "Delete my account" on the profile page.
-create or replace function public.delete_me() returns void language sql security definer set search_path = '' as $$
-  delete from auth.users where id = auth.uid();
-$$;
-revoke all on function public.delete_me() from public, anon;
-grant execute on function public.delete_me() to authenticated;
+drop function if exists public.delete_me(); -- the newer one, further down, asks for the username
 revoke all on function public.new_player() from public, anon, authenticated;
 revoke all on function public.cap_rows() from public, anon, authenticated;
 
@@ -248,3 +243,143 @@ revoke all on public.steam from anon, authenticated;
 grant select on public.steam to anon, authenticated;
 grant update (shown), delete on public.steam to authenticated;
 grant select, insert, update, delete on public.steam to service_role;
+
+-- Words that don't belong on the site: the same rules as words.js, checked here so nobody can get around them.
+-- The lists are in ROT13 (every letter moved 13 places).
+create or replace function public.unrot(t text) returns text language sql immutable set search_path = '' as $$
+  select translate(t, 'abcdefghijklmnopqrstuvwxyz', 'nopqrstuvwxyzabcdefghijklm')
+$$;
+create or replace function public.flat(t text) returns text language sql immutable set search_path = '' as $$
+  select regexp_replace(normalize(coalesce(t, ''), NFKD), '[\u0300-\u036f\u200b-\u200f\u2060\ufeff\u00ad]', '', 'g')
+$$;
+create or replace function public.rude_text(t text) returns boolean language sql immutable set search_path = '' as $$
+  select regexp_replace(translate(regexp_replace(regexp_replace(lower(public.flat(t)), '(^|\s)["''(\[]*[$@#]?[0-9][0-9.,:/%$!+-]*["'')\]]*(?=\s|$)', '\1 ', 'g'), '!+(?![a-z0-9])', ' ', 'g'), '013457@$!', 'oieastasi'), public.unrot('fphagubecr|gurencvfg|nfuxranmv|zvfuvg|fuvvgnxr|fuvgmh|fuvgnxr|fuvgnen|fuvggvz|ergneqnag|ornarel|anmvbanyr|cbeaguvc'), ' ', 'g')
+    ~ public.unrot('s+h+p+x|(^|[^n-m])(shx|spx|shd)(f|re|ref|vat|va|rq)?([^n-m]|$)|(^|[^n-m])(ohyy|ubefr|ncr|ong|qbt|qvc|qhzo|puvpxra|wnpx)?f+u+v+g+|(^|[^n-m])p+h+a+g+(f|l|vfu)?([^n-m]|$)|(^|[^n-m])o+v+g+p+u+(rf|l|vat|va|rq|vrfg)?([^n-m]|$)|(^|[^n-m])(qhzo|wnpx)?(nff|nefr)ubyrf?([^n-m]|$)|pbpxfhpx|(^|[^n-m])qvpx(urnq|snpr|fhpxre|jnq)f?([^n-m]|$)|(^|[^n-m])(chffl|chffvrf|gjngf?|jnax(f|re|ref|vat|rq)?|wvmm|phz(f|zvat|fubg|fubgf)?|qvyqbf?|(oybj|unaq|evz) ?wbof?|zvysf?|gvgf|gvgg(l|vrf)|obbof?|fyhgf?|fyhggl|juberf?|uragnv)([^n-m]|$)|(^|[^n-m])cbea|(^|[^n-m])(fnaq)?a+v+t+t+(re|n|nu|nm|hu)f?([^n-m]|$)|(^|[^n-m])(sntf?|sntt?bgf?|snttl|xvxrf?|tbbxf?|fcvpf?|jrgonpxf?|genaa(l|vrf)|ergneq(f|rq)?|ornaref?|enturnqf?|gbjryurnqf?|furznyrf?|xlf)([^n-m]|$)|(^|[^n-m])s[^n-m]+h[^n-m]+p[^n-m]+x([^n-m]|$)|(^|[^n-m])f[^n-m]+u[^n-m]+v[^n-m]+g([^n-m]|$)|(^|[^n-m])p[^n-m]+h[^n-m]+a[^n-m]+g([^n-m]|$)|(^|[^n-m])o[^n-m]+v[^n-m]+g[^n-m]+p[^n-m]+u([^n-m]|$)|(^|[^n-m])a[^n-m]+v[^n-m]+t[^n-m]+t[^n-m]+r[^n-m]+e([^n-m]|$)|(^|[^n-m])a[^n-m]+v[^n-m]+t[^n-m]+t[^n-m]+n([^n-m]|$)|(^|[^n-m])s[^n-m]+n[^n-m]+t[^n-m]+t[^n-m]+b[^n-m]+g([^n-m]|$)')
+$$;
+create or replace function public.rude_name(t text) returns boolean language sql immutable set search_path = '' as $$
+  with a as (select regexp_replace(translate(lower(regexp_replace(regexp_replace(public.flat(t), '(19|20)[0-9][0-9]', '', 'g'), '([a-z])([A-Z])', '\1_\2', 'g')), '0134579', 'oieastg'), public.unrot('fphagubecr|gurencvfg|nfuxranmv|zvfuvg|fuvvgnxr|fuvgmh|fuvgnxr|fuvgnen|fuvggvz|ergneqnag|ornarel|anmvbanyr|cbeaguvc'), '-', 'g') as x)
+  select x ~ public.unrot('s+h+p+x|(^|_)sh(x|d|pp)(re|h|lbh|vat)?f?(_|$)|(^|[^nbh])f+u+v+g|phag|o+v+g+p+u|(nff|nefr)_?ubyr|pbpx_?fhpx|(^|_)pbpxf?(_|$)|(ovt|zl|lbhe|fznyy|gval|uhtr|uneq|fhpx|yvpx)_?qvpx|qvpx_?(urnq|snpr|fhpx|cvp|cvpf|jnq)|chffl|chffvrf|qvyqb|wvmm|cravf|intvan|fyhg|juber|cbea|uragnv|oybj_?wbo|unaq_?wbo|evz_?wbo|tnat_?onat|znfgheong|betnfz|rwnphyng|(^|_)(gjngf?|jnax(re|ref|vat)?|gvgf|gvgg(l|vrf)|obbo(f|vrf)?|phz(f|zvat|fubg|qhzc|fyhg)?|nany|nahf|zvysf?|frk(l|gvat)?|ahqrf?|encr(f|q)?|encvat|vaprfg|sntf?|xvxrf?|tbbxf?|fcvpf?|crqbf?|xlf|xxx|qlxrf?|puvaxf?)(_|$)|a+v+t+t+(re|n)|sntt?bg|jrgonpx|genaal|genaavrf|ergneq|ornare|enturnq|gbjryurnq|furznyr|encvfg|zbyrfg|cnrqb|crqbcu|crqbs|orfgvnyvg|arpebcuvy|uvgyre|anmv|(^|_)urvy_|trfgncb|ubybpnhfg|ylapu_?zbo|juvgr_?cbjre|xvyy_?lbhefrys|puvyq_?nohf') or replace(x, '_', '') ~ public.unrot('s+h+p+x|a+v+t+t+(re|n)|sntt?bg|uvgyre') from a
+$$;
+create or replace function public.held_name(t text) returns boolean language sql immutable set search_path = '' as $$
+  select lower(t) ~ public.unrot('^(nqzva|nqzvavfgengbe|zbqrengbe|zbq|zbqf|fhccbeg|uryc|fgnss|grnz|bssvpvny|flfgrz|ebbg|bjare|xnngvn|xnngvn_?(nqzva|fhccbeg|uryc|fgnss|grnz|bssvpvny|zbq)|fgrnz|kobk|cynlfgngvba|avagraqb|ahyy|haqrsvarq|nabalzbhf|qryrgrq|rirelbar|zr|lbh|cynlre)$')
+$$;
+-- What the username box asks while someone types: ok, taken, yours, rude, held or shape.
+create or replace function public.name_check(name text) returns text language sql stable security definer set search_path = '' as $$
+  select case when name is null or name !~ '^[A-Za-z0-9_]{3,20}$' then 'shape'
+    when exists (select 1 from public.profiles p where lower(p.username) = lower(name) and p.id = (select auth.uid())) then 'yours'
+    when public.rude_name(name) then 'rude' when public.held_name(name) then 'held'
+    when exists (select 1 from public.profiles p where lower(p.username) = lower(name)) then 'taken' else 'ok' end
+$$;
+create or replace function public.keep_clean() returns trigger language plpgsql security definer set search_path = '' as $$
+declare j jsonb := to_jsonb(new); c text; begin
+  if tg_table_name = 'profiles' then
+    if tg_op = 'UPDATE' and new.username = old.username then return new; end if;
+    if public.rude_name(new.username) or (public.held_name(new.username) and not (tg_op = 'UPDATE' and lower(new.username) = lower(old.username))) then raise exception 'That username isn’t allowed. Pick another one.'; end if;
+    return new;
+  end if;
+  foreach c in array tg_argv loop
+    if public.rude_text(j ->> c) then raise exception 'Please take out the swear words or slurs, then save again.'; end if;
+  end loop;
+  return new;
+end $$;
+do $$ declare r record; begin
+  for r in select * from (values ('profiles', 'username', ''), ('reviews', 'body', 'body'), ('lists', 'title, note', 'title,note'), ('loadouts', 'title, note, slots', 'title,note,slots'), ('feedback', 'title, body', 'title,body')) as v (t, cols, args) loop
+    execute format('drop trigger if exists clean on public.%I', r.t);
+    execute format('create trigger clean before insert or update of %s on public.%I for each row execute function public.keep_clean(%s)', r.cols, r.t, (select coalesce(string_agg(quote_literal(x), ', '), '') from unnest(string_to_array(r.args, ',')) x where x <> ''));
+  end loop;
+end $$;
+revoke all on function public.keep_clean(), public.unrot(text), public.flat(text), public.rude_text(text), public.rude_name(text), public.held_name(text), public.name_check(text) from public, anon, authenticated;
+grant execute on function public.name_check(text) to anon, authenticated;
+
+-- A profile appears by itself when someone signs up. A name that isn't allowed becomes player1234, and they are asked for another.
+create or replace function public.new_player() returns trigger language plpgsql security definer set search_path = '' as $$
+declare base text; pick text; i int := 0;
+begin
+  base := left(regexp_replace(coalesce(new.raw_user_meta_data ->> 'username', new.raw_user_meta_data ->> 'preferred_username', new.raw_user_meta_data ->> 'nickname', ''), '[^A-Za-z0-9_]', '', 'g'), 20);
+  if char_length(base) < 3 or public.rude_name(base) or public.held_name(base) then base := 'player'; end if;
+  pick := base;
+  while exists (select 1 from public.profiles p where lower(p.username) = lower(pick)) or pick = 'player' loop
+    i := i + 1; pick := left(base, 16) || floor(random() * 9000 + 1000)::int::text; exit when i > 50;
+  end loop;
+  insert into public.profiles (id, username) values (new.id, pick);
+  return new;
+end $$;
+revoke all on function public.new_player() from public, anon, authenticated;
+
+-- Deleting an account needs the username typed out, here as well as on the page.
+create or replace function public.delete_me(name text) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.profiles p where p.id = (select auth.uid()) and lower(p.username) = lower(btrim(name))) then raise exception 'That isn’t your username, so nothing was deleted.'; end if;
+  delete from auth.users where id = (select auth.uid());
+end $$;
+revoke all on function public.delete_me(text) from public, anon;
+grant execute on function public.delete_me(text) to authenticated;
+
+-- Other platforms people link. Filled in only by the "platforms" function, after the owner proved the account is theirs.
+-- games: [[id, name, minutes or null, minutes in two weeks or null, achievements earned, achievements there are, last played, console], ...]
+create table if not exists public.links (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  platform text not null check (platform in ('xbox', 'retro')),
+  ext_id text not null check (char_length(ext_id) between 1 and 64),
+  name text not null default '',
+  avatar text not null default '',
+  points int,
+  total int not null default 0,
+  minutes bigint,
+  games jsonb not null default '[]' check (jsonb_typeof(games) = 'array'),
+  hidden boolean not null default false,
+  shown boolean not null default true,
+  synced timestamptz not null default now(),
+  primary key (user_id, platform),
+  unique (platform, ext_id)
+);
+-- Hours people type in themselves, for platforms that don't let websites read them.
+create table if not exists public.hours (
+  user_id uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  game text not null check (game ~ '^[a-z0-9-]{1,200}$'),
+  name text not null check (char_length(name) between 1 and 200),
+  cover text not null default '' check (cover ~ '^[A-Za-z0-9_-]{0,60}$'),
+  platform text not null check (platform in ('xbox', 'playstation', 'nintendo', 'epic', 'gog', 'battlenet', 'riot', 'ea', 'ubisoft', 'mobile', 'other')),
+  minutes int not null check (minutes between 1 and 6000000),
+  updated timestamptz not null default now(),
+  primary key (user_id, game, platform)
+);
+-- Names people use on other platforms, so friends can find them: {"playstation": "KaaTia"}
+create table if not exists public.tags (
+  user_id uuid primary key default auth.uid() references public.profiles (id) on delete cascade,
+  tags jsonb not null default '{}' check (jsonb_typeof(tags) = 'object' and char_length(tags::text) <= 900)
+);
+-- How often someone asked another platform for something, so nobody can use up the site's share.
+create table if not exists public.asks (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  kind text not null,
+  at timestamptz not null default now()
+);
+create index if not exists asks_user on public.asks (user_id, kind, at);
+alter table public.links enable row level security;
+alter table public.hours enable row level security;
+alter table public.tags enable row level security;
+alter table public.asks enable row level security;
+drop policy if exists "read" on public.links;
+create policy "read" on public.links for select using (shown or user_id = (select auth.uid()));
+drop policy if exists "show" on public.links;
+create policy "show" on public.links for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+drop policy if exists "drop" on public.links;
+create policy "drop" on public.links for delete to authenticated using (user_id = (select auth.uid()));
+do $$ declare t text; begin
+  foreach t in array array['hours', 'tags'] loop
+    execute format('drop policy if exists "read" on public.%I', t);
+    execute format('create policy "read" on public.%I for select using (true)', t);
+    execute format('drop policy if exists "own" on public.%I', t);
+    execute format('create policy "own" on public.%I for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()))', t);
+  end loop;
+end $$;
+revoke all on public.links, public.hours, public.tags, public.asks from anon, authenticated;
+grant select on public.links, public.hours, public.tags to anon, authenticated;
+grant update (shown), delete on public.links to authenticated;
+grant insert, update, delete on public.hours, public.tags to authenticated;
+grant select, insert, update, delete on public.links, public.asks to service_role;
+drop trigger if exists cap on public.hours;
+create trigger cap before insert on public.hours for each row execute function public.cap_rows(2000);
+drop trigger if exists clean on public.tags;
+create trigger clean before insert or update of tags on public.tags for each row execute function public.keep_clean('tags');

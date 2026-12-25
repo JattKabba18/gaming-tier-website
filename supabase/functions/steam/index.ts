@@ -18,8 +18,27 @@ const db = async (path, init = {}) => {
 const steam = async (path, q) => {
   const r = await fetch(`${API}${path}/?${new URLSearchParams({key: Deno.env.get('STEAM_API_KEY'), format: 'json', ...q})}`, {signal: AbortSignal.timeout(12000)});
   if (!r.ok) throw new Say(r.status === 429 ? 'Steam is busy. Try again in a few minutes.' : 'Steam didn’t answer. Try again in a moment.', 502); // never log the address: it holds the key
-  return (await r.json()).response || {};
+  const o = await r.json(); return o.response || o;
 };
+/* a fair share each: at most n of this kind of question an hour */
+async function share(user, kind, n) {
+  const at = new Date(Date.now() - 36e5).toISOString(), mine = `asks?user_id=eq.${user}&kind=eq.${kind}`;
+  await db(`${mine}&at=lt.${at}`, {method: 'DELETE'});
+  if ((await db(`${mine}&select=at&limit=${n}`)).length >= n) throw new Say('That’s a lot at once. Try again in a little while.', 429);
+  await db('asks', {method: 'POST', headers: {prefer: 'return=minimal'}, body: JSON.stringify({user_id: user, kind})});
+}
+/* one game page: how many people are playing now, and this person's achievements if the game is theirs */
+async function game(user, apps) {
+  const ids = [...new Set((Array.isArray(apps) ? apps : []).map(Number).filter(a => Number.isInteger(a) && a > 0 && a < 1e8))].slice(0, 4); if (!ids.length) throw new Say('Not found', 404);
+  await share(user, 'steam-game', 200);
+  const [me] = await db(`steam?user_id=eq.${user}&select=steam_id,games`), own = (me?.games || []).filter(g => ids.includes(g[0])).sort((a, b) => b[2] - a[2])[0];
+  const [now, got] = await Promise.all([
+    Promise.all(ids.map(appid => steam('ISteamUserStats/GetNumberOfCurrentPlayers/v1', {appid}).then(r => r.player_count || 0).catch(() => 0))),
+    own ? steam('ISteamUserStats/GetPlayerAchievements/v1', {steamid: me.steam_id, appid: own[0], l: 'english'}).then(r => r.playerstats?.achievements || []).catch(() => []) : [] // games without achievements answer with an error
+  ]);
+  const done = got.filter(a => a.achieved).sort((a, b) => b.unlocktime - a.unlocktime);
+  return {playing: Math.max(...now), app: own?.[0] || ids[0], earned: done.length, possible: got.length, last: done.slice(0, 3).map(a => ({name: String(a.name || a.apiname).slice(0, 120), about: String(a.description || '').slice(0, 240), at: a.unlocktime || 0}))};
+}
 async function caller(req) {
   const authorization = req.headers.get('authorization') || '';
   const r = await fetch(DB + '/auth/v1/user', {headers: {apikey: PUBLIC, authorization}}), u = r.ok ? await r.json() : null;
@@ -54,7 +73,7 @@ Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers});
   try {
     if (req.method !== 'POST') throw new Say('Not found', 404);
-    const user = await caller(req), {action, state = '', params} = await req.json().catch(() => ({}));
+    const user = await caller(req), {action, state = '', params, apps} = await req.json().catch(() => ({}));
     if (!Deno.env.get('STEAM_API_KEY')) throw new Say('Connecting Steam isn’t switched on yet. Check back soon.', 503);
     if (action === 'start') {
       if (!/^[\w-]{20,60}$/.test(state)) throw new Say('Try connecting again.');
@@ -67,6 +86,7 @@ Deno.serve(async req => {
       await db('steam?on_conflict=user_id', {method: 'POST', headers: {prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify({user_id: user, ...row})});
       return answer({ok: true, hidden: row.hidden, total: row.total});
     }
+    if (action === 'game') return answer(await game(user, apps));
     if (action === 'sync') {
       const [old] = await db(`steam?user_id=eq.${user}&select=steam_id,synced`); if (!old) throw new Say('Connect Steam first.');
       if (Date.now() - Date.parse(old.synced) < 5 * 6e4) throw new Say('Your games were just refreshed. Try again in a few minutes.', 429);

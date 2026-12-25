@@ -37,6 +37,16 @@ Settings only you can change, at https://supabase.com/dashboard:
 3. **Steam.** Get a key at https://steamcommunity.com/dev/apikey (domain: `kaatia.com`). Save it under **Edge Functions > Secrets** with the name `STEAM_API_KEY`. Nowhere else: Steam's rules say to keep it secret. The code that uses it is `supabase/functions/steam/index.ts`.
 4. **Google and Discord login.** Make an app at https://console.cloud.google.com/auth and https://discord.com/developers/applications, with this redirect address in both: `https://nuusqaloznxjunlszhzm.supabase.co/auth/v1/callback`. Paste each Client ID and Client Secret under **Sign In / Providers**. The button appears on the site by itself. The secrets go nowhere else. In Google, also add `https://kaatia.com/login.html` under **Authorized redirect URIs**: with `googleId` filled in in `config.js`, Google returns there, so people see this site's address and not Supabase's.
 
+### Xbox and RetroAchievements (optional)
+Until its key is saved, each of these says "Coming soon" under Connections. Save the keys under **Edge Functions > Secrets**, nowhere else. They work right away.
+- **RetroAchievements:** log in at retroachievements.org, open Settings, and copy your web API key. Name: `RETRO_API_KEY`.
+- **Xbox:** log in at https://xbl.io and create an API key. Name: `OPENXBL_API_KEY`. OpenXBL is independent, not Microsoft. The free plan answers 150 questions an hour, and linking or refreshing one person takes up to 8.
+
+The code is `supabase/functions/platforms/index.ts`. PlayStation, Nintendo, Epic and GOG have no official way to read someone's games, so people type those hours in.
+
+### Blocked words
+`words.js` checks while people type, and `supabase/schema.sql` checks again when it's saved. The lists are in ROT13. Change both together.
+
 ## 4. Looking after it
 
 - **Feedback:** posts are in **Table Editor > feedback**. Change `status` to `planned`, `doing`, `done` or `closed` and it shows on the board.

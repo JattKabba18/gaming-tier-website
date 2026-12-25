@@ -11,7 +11,7 @@ const bus = new Set(), tell = () => bus.forEach(f => f());
 const slim = g => ({game: g.game, name: String(g.name).slice(0, 200), cover: g.cover || ''});
 let sb = null, asked = null, me = cloud ? null : {id: 'me', name: 'You', device: true}, providers = {};
 
-const must = async q => { const {data, error} = await q; if (error) throw new Error(/JWT|session/i.test(error.message) ? 'Your login has expired. Log in again.' : /reached the limit/.test(error.message) ? error.message : /duplicate key.*profiles_name/.test(error.message) ? 'That username is taken.' : /Failed to fetch|NetworkError|Load failed/i.test(error.message) ? 'No connection. Try again in a moment.' : 'That didn’t work: ' + error.message); return data };
+const must = async q => { const {data, error} = await q; if (error) throw new Error(/JWT|session/i.test(error.message) ? 'Your login has expired. Log in again.' : error.code === 'P0001' /* the database's own words, see schema.sql */ || /reached the limit/.test(error.message) ? error.message : /duplicate key.*profiles_name/.test(error.message) ? 'That username is taken.' : /Failed to fetch|NetworkError|Load failed/i.test(error.message) ? 'No connection. Try again in a moment.' : 'That didn’t work: ' + error.message); return data };
 async function who(s) {
   if (!s?.user) { me = null; return }
   const p = await must(sb.from('profiles').select('username').eq('id', s.user.id).maybeSingle());
@@ -51,11 +51,21 @@ const plain = e => /invalid login/i.test(e.message) ? 'That email and password d
 const EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.700 12c1-2 4.300-6 9.300-6s8.300 4 9.300 6c-1 2-4.300 6-9.300 6s-8.300-4-9.300-6Z"/><circle cx="12" cy="12" r="2.800"/></svg>';
 const pass = (t, fresh) => `<label class="f">${t}<span class="pw"><input class="field" name="password" type="password" autocomplete="${fresh ? 'new' : 'current'}-password" ${fresh ? 'placeholder="At least 8 characters"' : ''}><button type="button" aria-label="Show password" aria-pressed="false" data-eye>${EYE}</button></span></label>`;
 const eye = d => $$('[data-eye]', d).forEach(b => b.onclick = () => { const i = b.previousElementSibling, on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.setAttribute('aria-pressed', on); i.focus() });
-/* the Steam part runs on Supabase, where the Steam key is kept */
-const ask = async body => {
+/* swear words and slurs stay out of anything others can read. The database checks this too */
+const clean = (...L) => { if (L.some(x => WORDS.text(x))) throw new Error('Please take out the swear words or slurs, then save again.') };
+/* says while you type whether a username can be yours */
+const SAY = {ok: n => `${n} is available.`, yours: () => 'This is your username now.', taken: n => `${n} is taken. Try another one.`, rude: () => 'That username isn’t allowed. Pick another one.', held: () => 'That name is kept for the site. Pick another one.', shape: () => 'Use 3 to 20 letters, numbers or underscores.'};
+const looks = n => !/^[A-Za-z0-9_]{3,20}$/.test(n) ? 'shape' : WORDS.name(n) ? 'rude' : '';
+const nameState = async n => looks(n) || await must(sb.rpc('name_check', {name: n}));
+const NAMEBOX = (k, v = '') => `<label class="f">Username<input class="field" name="${k}" autocomplete="nickname" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="3 to 20 letters, numbers or _" value="${esc(v)}"><span class="ns" role="status"></span></label>`;
+const watchName = i => { const o = i.parentElement.querySelector('.ns'); let t, run = 0; const show = (k, n) => { o.textContent = k ? SAY[k](n) : ''; o.className = 'ns ' + (k === 'ok' ? 'yes' : k && k !== 'yours' ? 'no' : '') };
+  i.addEventListener('input', () => { const n = i.value.trim(), me = ++run; clearTimeout(t); if (!n) return show(''); if (n.length < 3) { o.className = 'ns'; o.textContent = 'Keep going: at least 3 characters.'; return } const bad = looks(n); if (bad) return show(bad, n); o.className = 'ns'; o.textContent = 'Checking…'; t = setTimeout(async () => { try { const k = await nameState(n); if (me === run) show(k, n) } catch (e) { if (me === run) show('') } }, 350) }) };
+const nameOk = async n => { const k = await nameState(n); if (k !== 'ok' && k !== 'yours') throw new Error(SAY[k](n)) };
+/* the parts that need a secret key run on Supabase, where the keys are kept */
+const ask = async (body, fn = 'steam') => {
   const {data} = await sb.auth.getSession(); let r;
-  try { r = await fetch(C.supabaseUrl.replace(/\/$/, '') + '/functions/v1/steam', {method: 'POST', headers: {apikey: C.supabaseKey, authorization: 'Bearer ' + data.session?.access_token, 'content-type': 'application/json'}, body: JSON.stringify(body)}) } catch (e) { throw new Error('No connection. Try again in a moment.') }
-  const o = await r.json().catch(() => ({})); if (!r.ok) throw new Error(o.error || 'Something went wrong with Steam. Try again in a moment.'); return o;
+  try { r = await fetch(C.supabaseUrl.replace(/\/$/, '') + '/functions/v1/' + fn, {method: 'POST', headers: {apikey: C.supabaseKey, authorization: 'Bearer ' + data.session?.access_token, 'content-type': 'application/json'}, body: JSON.stringify(body)}) } catch (e) { throw new Error('No connection. Try again in a moment.') }
+  const o = await r.json().catch(() => ({})); if (!r.ok) throw new Error(o.error || 'Something went wrong. Try again in a moment.'); return o;
 };
 const A = window.ACC = {
   cloud, ready, on: f => bus.add(f), get user() { return me }, get providers() { return providers },
@@ -65,21 +75,21 @@ const A = window.ACC = {
     await Promise.race([asked, new Promise(r => setTimeout(r, 1500))]);
     const P = [['google', 'Google'], ['discord', 'Discord'], ['twitch', 'Twitch']].filter(p => providers[p[0]]), mail = providers.email !== false, up = mode === 'up', page = location.href.split(/[?#]/)[0] + (/[?&](g|u|list)=/.test(location.search) ? location.search : '');
     const d = sheet(up ? 'Create your account' : 'Log in', `<p class="soft">${up ? 'Free, and it only takes a minute. What you’ve saved on this device comes with you.' : 'Welcome back. Your games are where you left them.'}</p>${P.map(p => `<button class="btn" data-with="${p[0]}">${p[0] === 'twitch' ? '' : `<img src="icons/${p[0]}.svg" alt="" width="20" height="20">`}Continue with ${p[1]}</button>`).join('')}
-    ${mail ? `${P.length ? '<p class="soft" style="text-align:center">or use your email</p>' : ''}<form style="display:grid;gap:14px" novalidate>${up ? '<label class="f">Username<input class="field" name="username" autocomplete="nickname" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="3 to 20 letters, numbers or _"></label>' : ''}<label class="f">Email<input class="field" name="email" type="email" autocomplete="${up ? 'email' : 'username'}"></label>${pass('Password', up)}<p class="err" role="alert"></p><button class="btn main">${up ? 'Create account' : 'Log in'}</button></form>
+    ${mail ? `${P.length ? '<p class="soft" style="text-align:center">or use your email</p>' : ''}<form style="display:grid;gap:14px" novalidate>${up ? NAMEBOX('username') : ''}<label class="f">Email<input class="field" name="email" type="email" autocomplete="${up ? 'email' : 'username'}"></label>${pass('Password', up)}<p class="err" role="alert"></p><button class="btn main">${up ? 'Create account' : 'Log in'}</button></form>
     ${up ? '<p class="soft" style="font-size:14px">By creating an account you agree to the <a href="terms.html">terms</a>. The <a href="privacy.html">privacy policy</a> says what is saved.</p>' : providers.confirm ? '<p><button class="link" data-forgot>Forgot your password?</button></p>' : ''}
     <p>${up ? 'Already have an account?' : 'New here?'} <button class="link" data-swap>${up ? 'Log in' : 'Create an account'}</button></p>` : ''}`, '460px');
     d.onclick = async e => {
       const w = e.target.closest('[data-with]')?.dataset.with; if (w === 'google' && C.googleId) return A.googleStart(page); if (w) { const {error} = await sb.auth.signInWithOAuth({provider: w, options: {redirectTo: page}}); if (error) toast(error.message) }
       if (e.target.closest('[data-swap]')) A.login(up ? 'in' : 'up'); if (e.target.closest('[data-forgot]')) A.forgot($('[name=email]', d)?.value);
     };
-    const f = $('form', d); eye(d); if (f) f.onsubmit = async e => {
+    const f = $('form', d); eye(d); if (up && f) watchName(f.username); if (f) f.onsubmit = async e => {
       e.preventDefault(); const v = Object.fromEntries(new FormData(f)), er = $('.err', f), b = $('.btn.main', f); er.textContent = ''; v.email = v.email.trim();
-      if (up && !/^[A-Za-z0-9_]{3,20}$/.test(v.username)) return void (er.textContent = 'Pick a username with 3 to 20 letters, numbers or underscores.');
+      if (up) { v.username = v.username.trim(); const k = looks(v.username); if (k) return void (er.textContent = SAY[k]()) }
       if (!/^\S+@\S+\.\S+$/.test(v.email)) return void (er.textContent = 'Enter your email address.');
       if (v.password.length < (up ? 8 : 1)) return void (er.textContent = up ? 'Use at least 8 characters for your password.' : 'Enter your password.');
       b.disabled = true;
       try {
-        if (up) { const t = await must(sb.from('profiles').select('id').ilike('username', v.username.replace(/_/g, '\\_')).limit(1)); if (t.length) throw new Error('That username is taken.') }
+        if (up) await nameOk(v.username);
         const {data, error} = up ? await sb.auth.signUp({email: v.email, password: v.password, options: {data: {username: v.username}, emailRedirectTo: page}}) : await sb.auth.signInWithPassword({email: v.email, password: v.password});
         if (error) throw new Error(plain(error));
         if (data.session) { d.close(); toast(up ? 'Account created. Welcome!' : 'Logged in.') }
@@ -118,19 +128,25 @@ const A = window.ACC = {
   },
   /* Google and Discord don't give us a username, so a new player gets a stand-in like player4821 until they pick one */
   pickName() {
-    const d = sheet('Choose your username', `<p class="soft">You’re logged in. This is the name people will see on your reviews and profile. You can change it later.</p><form style="display:grid;gap:14px" novalidate><label class="f">Username<input class="field" name="n" autocomplete="nickname" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="3 to 20 letters, numbers or _"></label><p class="err" role="alert"></p><button class="btn main">Save username</button></form>`, '440px'), f = $('form', d);
+    const d = sheet('Choose your username', `<p class="soft">You’re logged in. This is the name people will see on your reviews and profile. You can change it later.</p><form style="display:grid;gap:14px" novalidate>${NAMEBOX('n')}<p class="err" role="alert"></p><button class="btn main">Save username</button></form>`, '440px'), f = $('form', d); watchName(f.n);
     f.onsubmit = async e => { e.preventDefault(); const b = $('.btn.main', f); b.disabled = true; try { await A.rename(f.n.value.trim()); d.close(); toast('Welcome, ' + me.name + '!'); if (document.body.dataset.page === 'profile') location.reload() } catch (x) { $('.err', f).textContent = x.message; b.disabled = false } };
     $('input', d).focus();
   },
   async logout() { await sb?.auth.signOut(); me = null; tell() },
-  async rename(n) { if (!/^[A-Za-z0-9_]{3,20}$/.test(n)) throw new Error('Use 3 to 20 letters, numbers or underscores.'); await must(sb.from('profiles').update({username: n}).eq('id', me.id)); me.name = n; tell() },
-  async erase() { if (cloud) { await must(sb.rpc('delete_me')); await sb.auth.signOut({scope: 'local'}).catch(() => {}); me = null } else { D = blank(); keep() } tell() },
+  /* the box for changing your username later */
+  newName() {
+    const d = sheet('Change username', `<form style="display:grid;gap:16px" novalidate>${NAMEBOX('n', me.name)}<p class="soft" style="font-size:15px">Links to your old profile address stop working.</p><p class="err" role="alert"></p><div class="row"><button class="btn main">Save username</button></div></form>`, '440px'), f = $('form', d); watchName(f.n);
+    f.onsubmit = async e => { e.preventDefault(); const b = $('.btn.main', f); b.disabled = true; try { await A.rename(f.n.value.trim()); d.close(); toast('Username saved.') } catch (x) { $('.err', f).textContent = x.message; b.disabled = false } };
+    f.n.select();
+  },
+  async rename(n) { await nameOk(n); await must(sb.from('profiles').update({username: n}).eq('id', me.id)); me.name = n; tell() },
+  async erase(name) { if (cloud) { await must(sb.rpc('delete_me', {name})); await sb.auth.signOut({scope: 'local'}).catch(() => {}); me = null } else { D = blank(); keep() } tell() },
   async profile(name) { await ready; if (!cloud || !sb) return null; return await must(sb.from('profiles').select('id,username,created').ilike('username', name.replace(/[\\%_]/g, '\\$&')).maybeSingle()) },
 
   /* reviews: {game, user} narrows them down */
   async reviews({game, user, limit = 60} = {}) { await ready; if (!sb) return byDate(Object.values(D.reviews).filter(r => !game || r.game === game).map(mineRow)); let q = sb.from('reviews').select(withName).order('updated', {ascending: false}).limit(limit); if (game) q = q.eq('game', game); if (user) q = q.eq('user_id', user); return flat(await must(q)) },
   async score(game) { await ready; if (!sb) { const r = D.reviews[game]; return r ? {score: r.rating, reviews: 1} : null } return await must(sb.from('game_scores').select('score,reviews').eq('game', game).maybeSingle()) },
-  async saveReview(g, {rating, body, spoiler}) { const r = {...slim(g), rating, body: body.trim(), spoiler: !!spoiler, updated: now()}; if (sb) await must(sb.from('reviews').upsert({...r, user_id: me.id}, {onConflict: 'user_id,game'})); else { D.reviews[g.game] = {...r, id: D.reviews[g.game]?.id || uid()}; keep() } tell() },
+  async saveReview(g, {rating, body, spoiler}) { clean(body); const r = {...slim(g), rating, body: body.trim(), spoiler: !!spoiler, updated: now()}; if (sb) await must(sb.from('reviews').upsert({...r, user_id: me.id}, {onConflict: 'user_id,game'})); else { D.reviews[g.game] = {...r, id: D.reviews[g.game]?.id || uid()}; keep() } tell() },
   async dropReview(id) { if (sb) await must(sb.from('reviews').delete().eq('id', id)); else { for (const k in D.reviews) if (D.reviews[k].id === id) delete D.reviews[k]; keep() } tell() },
 
   /* the shelf: playing, played, want, dropped */
@@ -139,16 +155,16 @@ const A = window.ACC = {
   async setStatus(g, status) { if (sb) await must(status ? sb.from('shelf').upsert({...slim(g), status, user_id: me.id, updated: now()}, {onConflict: 'user_id,game'}) : sb.from('shelf').delete().eq('user_id', me.id).eq('game', g.game)); else { if (status) D.shelf[g.game] = {...slim(g), status, updated: now()}; else delete D.shelf[g.game]; keep() } tell() },
 
   async lists({user, limit = 100} = {}) { await ready; if (!sb) return byDate(D.lists.map(mineRow)); let q = sb.from('lists').select(withName + ',items:list_items(game,name,cover,added)').order('updated', {ascending: false}).limit(limit); if (user) q = q.eq('user_id', user); return flat(await must(q)).map(l => ({...l, items: l.items.sort((a, b) => a.added < b.added ? -1 : 1)})) },
-  async saveList({id, title, note = ''}) { const r = {title: title.trim(), note: note.trim(), updated: now()}; if (sb) { id = id ? (await must(sb.from('lists').update(r).eq('id', id)), id) : (await must(sb.from('lists').insert(r).select('id').single())).id } else { const l = D.lists.find(l => l.id === id); if (l) Object.assign(l, r); else D.lists.push({...r, id: id = uid(), items: []}); keep() } tell(); return id },
+  async saveList({id, title, note = ''}) { clean(title, note); const r = {title: title.trim(), note: note.trim(), updated: now()}; if (sb) { id = id ? (await must(sb.from('lists').update(r).eq('id', id)), id) : (await must(sb.from('lists').insert(r).select('id').single())).id } else { const l = D.lists.find(l => l.id === id); if (l) Object.assign(l, r); else D.lists.push({...r, id: id = uid(), items: []}); keep() } tell(); return id },
   async dropList(id) { if (sb) await must(sb.from('lists').delete().eq('id', id)); else { D.lists = D.lists.filter(l => l.id !== id); keep() } tell() },
   async inList(id, g, on) { if (sb) { await must(on ? sb.from('list_items').upsert({list_id: id, ...slim(g)}, {onConflict: 'list_id,game', ignoreDuplicates: true}) : sb.from('list_items').delete().eq('list_id', id).eq('game', g.game)); await must(sb.from('lists').update({updated: now()}).eq('id', id)) } else { const l = D.lists.find(l => l.id === id); l.items = l.items.filter(i => i.game !== g.game); if (on) l.items.push({...slim(g), added: now()}); l.updated = now(); keep() } tell() },
 
   async loadouts({game, user, limit = 60} = {}) { await ready; if (!sb) return byDate(D.loadouts.filter(l => !game || l.game === game).map(mineRow)); let q = sb.from('loadouts').select(withName).order('updated', {ascending: false}).limit(limit); if (game) q = q.eq('game', game); if (user) q = q.eq('user_id', user); return flat(await must(q)) },
-  async saveLoadout(g, {id, title, slots, note}) { const r = {...slim(g), title: title.trim(), slots, note: note.trim(), updated: now()}; if (sb) await must(id ? sb.from('loadouts').update(r).eq('id', id) : sb.from('loadouts').insert(r)); else { const l = D.loadouts.find(l => l.id === id); if (l) Object.assign(l, r); else D.loadouts.push({...r, id: uid()}); keep() } tell() },
+  async saveLoadout(g, {id, title, slots, note}) { clean(title, note, ...slots.flat()); const r = {...slim(g), title: title.trim(), slots, note: note.trim(), updated: now()}; if (sb) await must(id ? sb.from('loadouts').update(r).eq('id', id) : sb.from('loadouts').insert(r)); else { const l = D.loadouts.find(l => l.id === id); if (l) Object.assign(l, r); else D.loadouts.push({...r, id: uid()}); keep() } tell() },
   async dropLoadout(id) { if (sb) await must(sb.from('loadouts').delete().eq('id', id)); else { D.loadouts = D.loadouts.filter(l => l.id !== id); keep() } tell() },
   /* the feedback board. mine = this person gave it a point */
   async feedback() { await ready; if (cloud && !sb) throw new Error('Feedback didn’t load. Reload the page.'); if (!sb) return D.feedback.map(f => ({...f, by: 'You', user_id: 'me', mine: !!D.votes[f.id], points: D.votes[f.id] ? 1 : 0})); const q = s => sb.from('feedback').select('*,profiles!feedback_user_id_fkey(username),feedback_votes(user_id)').order(s, {ascending: false}).limit(400), [a, b] = await Promise.all([must(q('points')), must(q('created'))]); return [...new Map([...a, ...b].map(f => [f.id, f])).values()].map(({profiles, feedback_votes, ...f}) => ({...f, by: profiles?.username || 'player', mine: feedback_votes.length > 0})) },
-  async saveFeedback({id, kind, title, body}) { const r = {kind, title, body}; if (sb) await must(id ? sb.from('feedback').update(r).eq('id', id) : sb.from('feedback').insert(r)); else { const f = D.feedback.find(f => f.id === id); if (f) Object.assign(f, r); else D.feedback.push({...r, id: uid(), status: 'open', created: now()}); keep() } },
+  async saveFeedback({id, kind, title, body}) { clean(title, body); const r = {kind, title, body}; if (sb) await must(id ? sb.from('feedback').update(r).eq('id', id) : sb.from('feedback').insert(r)); else { const f = D.feedback.find(f => f.id === id); if (f) Object.assign(f, r); else D.feedback.push({...r, id: uid(), status: 'open', created: now()}); keep() } },
   async dropFeedback(id) { if (sb) await must(sb.from('feedback').delete().eq('id', id)); else { D.feedback = D.feedback.filter(f => f.id !== id); delete D.votes[id]; keep() } },
   async vote(id, on) { if (sb) await must(on ? sb.from('feedback_votes').upsert({post: id, user_id: me.id}, {onConflict: 'post,user_id', ignoreDuplicates: true}) : sb.from('feedback_votes').delete().eq('post', id).eq('user_id', me.id)); else { if (on) D.votes[id] = 1; else delete D.votes[id]; keep() } },
   async report(kind, target, reason) { const {error} = await sb.from('reports').insert({kind, target, reason}); if (error && !/duplicate/.test(error.message)) throw new Error('The report wasn’t sent. Try again.') },
@@ -160,6 +176,16 @@ const A = window.ACC = {
   async steamSync() { return await ask({action: 'sync'}) },
   async steamShow(on) { await must(sb.from('steam').update({shown: on}).eq('user_id', me.id)) },
   async steamDrop() { await must(sb.from('steam').delete().eq('user_id', me.id)) },
+  async steamGame(apps) { return await ask({action: 'game', apps}) },
+  /* the other platforms: linked ones, hours typed in by hand, and the names people use there */
+  async links(user) { await ready; const id = user || me?.id; return sb && id ? await must(sb.from('links').select('*').eq('user_id', id)) : [] },
+  async hours(user) { await ready; const id = user || me?.id; return sb && id ? await must(sb.from('hours').select('*').eq('user_id', id).order('updated', {ascending: false}).limit(2000)) : [] },
+  async tags(user) { await ready; const id = user || me?.id; return sb && id ? (await must(sb.from('tags').select('tags').eq('user_id', id).maybeSingle()))?.tags || {} : {} },
+  async saveTags(tags) { clean(...Object.values(tags)); await must(sb.from('tags').upsert({user_id: me.id, tags}, {onConflict: 'user_id'})) },
+  async saveHours(g, platform, minutes) { await must(minutes ? sb.from('hours').upsert({...slim(g), platform, minutes, user_id: me.id, updated: now()}, {onConflict: 'user_id,game,platform'}) : sb.from('hours').delete().eq('user_id', me.id).eq('game', g.game).eq('platform', platform)) },
+  async platforms(action, more) { return await ask({action, ...more}, 'platforms') },
+  async linkShow(platform, on) { await must(sb.from('links').update({shown: on}).eq('user_id', me.id).eq('platform', platform)) },
+  async linkDrop(platform) { await must(sb.from('links').delete().eq('user_id', me.id).eq('platform', platform)) },
   /* adds many games at once and leaves the ones already there as they are */
   async addMany(L) { for (let i = 0; i < L.length; i += 400) await must(sb.from('shelf').upsert(L.slice(i, i + 400).map(g => ({...slim(g), status: g.status, user_id: me.id})), {onConflict: 'user_id,game', ignoreDuplicates: true})); tell() },
 

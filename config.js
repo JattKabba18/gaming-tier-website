@@ -7,6 +7,6 @@ window.CONFIG = {
   /* Google login that comes back to login.html on this site, so Google shows this site's address and not Supabase's.
      This is the public Client ID. The Client Secret stays in Supabase. If it's empty, Google login goes through Supabase. */
   googleId: '',
-  /* An email address for privacy and copyright requests. It is shown on the Terms, Privacy and Credits pages. */
-  contact: ''
+  /* The support email address. It is shown in the footer, on the profile page, on the feedback page and on the Terms, Privacy and Credits pages. */
+  contact: 'support@kaatia.com'
 };
