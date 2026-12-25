@@ -69,15 +69,19 @@ const ask = async (body, fn = 'steam') => {
 };
 const A = window.ACC = {
   cloud, ready, on: f => bus.add(f), get user() { return me }, get providers() { return providers },
-  /* true when something can be saved; otherwise opens the login box */
+  /* true when something can be saved; otherwise goes to the login page */
   async need() { await ready; if (me) return true; if (cloud && !sb) { toast('Accounts aren’t available right now. Try again soon.'); return false } A.login(); return false },
-  async login(mode = 'in') {
-    await Promise.race([asked, new Promise(r => setTimeout(r, 1500))]);
-    const P = [['google', 'Google'], ['discord', 'Discord'], ['twitch', 'Twitch']].filter(p => providers[p[0]]), mail = providers.email !== false, up = mode === 'up', page = location.href.split(/[?#]/)[0] + (/[?&](g|u|list)=/.test(location.search) ? location.search : '');
-    const d = sheet(up ? 'Create your account' : 'Log in', `<p class="soft">${up ? 'Free, and it only takes a minute. What you’ve saved on this device comes with you.' : 'Welcome back. Your games are where you left them.'}</p>${P.map(p => `<button class="btn" data-with="${p[0]}">${p[0] === 'twitch' ? '' : `<img src="icons/${p[0]}.svg" alt="" width="20" height="20">`}Continue with ${p[1]}</button>`).join('')}
+  /* the login and sign up pages come back to where you were: next is a page of this site, never another address */
+  login(mode = 'in') { const here = location.pathname.split('/').pop(), q = new URLSearchParams(location.search), keep = /[?&](g|u|list|steam)=/.test(location.search) ? location.search : ''; const next = /^(login|signup)\.html$/.test(here) ? q.get('next') || '' : here + keep + location.hash; location.href = (mode === 'up' ? 'signup' : 'login') + '.html' + (next ? '?next=' + encodeURIComponent(next) : '') },
+  async authPage(d, up) {
+    const want = new URLSearchParams(location.search).get('next') || '', page = new URL(/^([a-z]+\.html)?([?#][^\\]*)?$/.test(want) && !/^(login|signup)/.test(want) ? want || 'profile.html' : 'profile.html', location.href).href, go = () => location.replace(page);
+    await ready; if (!cloud || me) return go(); if (!sb) { d.innerHTML = '<p>Accounts aren’t available right now. Try again in a moment.</p>'; return }
+    await Promise.race([asked, new Promise(r => setTimeout(r, 1500))]); A.on(() => me && go());
+    const P = [['google', 'Google'], ['discord', 'Discord'], ['twitch', 'Twitch']].filter(p => providers[p[0]]), mail = providers.email !== false;
+    d.innerHTML = `<h1>${up ? 'Create your account' : 'Log in'}</h1><p class="soft">${up ? 'Free, and it only takes a minute. What you’ve saved on this device comes with you.' : 'Welcome back. Your games are where you left them.'}</p>${P.map(p => `<button class="btn" data-with="${p[0]}">${p[0] === 'twitch' ? '' : `<img src="icons/${p[0]}.svg" alt="" width="20" height="20">`}Continue with ${p[1]}</button>`).join('')}
     ${mail ? `${P.length ? '<p class="soft" style="text-align:center">or use your email</p>' : ''}<form style="display:grid;gap:14px" novalidate>${up ? NAMEBOX('username') : ''}<label class="f">Email<input class="field" name="email" type="email" autocomplete="${up ? 'email' : 'username'}"></label>${pass('Password', up)}<p class="err" role="alert"></p><button class="btn main">${up ? 'Create account' : 'Log in'}</button></form>
     ${up ? '<p class="soft" style="font-size:14px">By creating an account you agree to the <a href="terms.html">terms</a>. The <a href="privacy.html">privacy policy</a> says what is saved.</p>' : providers.confirm ? '<p><button class="link" data-forgot>Forgot your password?</button></p>' : ''}
-    <p>${up ? 'Already have an account?' : 'New here?'} <button class="link" data-swap>${up ? 'Log in' : 'Create an account'}</button></p>` : ''}`, '460px');
+    <p>${up ? 'Already have an account?' : 'New here?'} <button class="link" data-swap>${up ? 'Log in' : 'Create an account'}</button></p>` : ''}`;
     d.onclick = async e => {
       const w = e.target.closest('[data-with]')?.dataset.with; if (w === 'google' && C.googleId) return A.googleStart(page); if (w) { const {error} = await sb.auth.signInWithOAuth({provider: w, options: {redirectTo: page}}); if (error) toast(error.message) }
       if (e.target.closest('[data-swap]')) A.login(up ? 'in' : 'up'); if (e.target.closest('[data-forgot]')) A.forgot($('[name=email]', d)?.value);
@@ -92,7 +96,7 @@ const A = window.ACC = {
         if (up) await nameOk(v.username);
         const {data, error} = up ? await sb.auth.signUp({email: v.email, password: v.password, options: {data: {username: v.username}, emailRedirectTo: page}}) : await sb.auth.signInWithPassword({email: v.email, password: v.password});
         if (error) throw new Error(plain(error));
-        if (data.session) { d.close(); toast(up ? 'Account created. Welcome!' : 'Logged in.') }
+        if (data.session) { b.textContent = up ? 'Welcome!' : 'Logging you in'; setTimeout(go, 5000) } /* sooner, once what was saved on this device has moved over: see A.on above */
         else { f.outerHTML = `<p>We sent a link to <strong>${esc(v.email)}</strong>. Open it in this browser to finish creating your account. It can take a minute, and sometimes lands in spam.</p><button class="btn" data-again>Send it again</button>`; $('[data-again]', d).onclick = async e => { e.target.disabled = true; const {error} = await sb.auth.resend({type: 'signup', email: v.email, options: {emailRedirectTo: page}}); toast(error ? plain(error) : 'Sent. Check your inbox.') } }
       } catch (x) { er.textContent = x.message; b.disabled = false }
     };
@@ -195,6 +199,6 @@ const A = window.ACC = {
   async counts() { await ready; if (!sb) return null; const c = {}; for (const r of await must(sb.from('arena_counts').select('*').limit(5000))) (c[r.arena] ??= {})[r.pick] = r.votes; return c }
 };
 const avatar = window.avatar = n => `<span class="av" style="--c:${['#93c4b8', '#e39b80', '#ecca8a', '#b99bc0', '#a5bfd6', '#d3a3a3'][shard(n, 6)]}" aria-hidden="true">${esc(n[0] || '?')}</span>`;
-const draw = () => { const w = $('#who'); if (!w) return; w.innerHTML = !cloud ? `<a class="me" href="profile.html">${avatar('You')}<span>My space</span></a>` : me ? `<a class="me" href="profile.html" aria-label="My profile">${avatar(me.name)}<span>${esc(me.name)}</span></a>` : '<button class="btn main small me out" id="login"><span>Log in</span></button>'; const b = $('#login'); if (b) b.onclick = async () => { await ready; if (sb) A.login(); else toast('Accounts aren’t available right now. Try again soon.') } };
+const draw = () => { const w = $('#who'); if (!w) return; w.innerHTML = !cloud ? `<a class="me" href="profile.html">${avatar('You')}<span>My space</span></a>` : me ? `<a class="me" href="profile.html" aria-label="My profile">${avatar(me.name)}<span>${esc(me.name)}</span></a>` : '<a class="lin" id="login" href="login.html">Login</a><a class="sup" id="signup" href="signup.html">Sign up</a>'; for (const [i, m] of [['#login', 'in'], ['#signup', 'up']]) { const b = $(i); if (b) b.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); A.login(m) } } };
 A.on(draw); if (!cloud) draw(); ready.then(draw);
 }

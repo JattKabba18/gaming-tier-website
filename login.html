@@ -3,22 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Logging you in | KaaTia</title>
-<meta name="robots" content="noindex">
+<title>Log in | KaaTia</title>
+<meta name="description" content="Log in to KaaTia to see your games, lists, loadouts and reviews.">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#1a2b33">
-<script>window.BACK = location.hash.slice(1) || location.search.slice(1); history.replaceState(null, '', location.pathname);</script>
+<script>/* back from Google: read what it sent, and take it out of the address */
+{ const x = location.hash.slice(1) || location.search.slice(1); if (/(^|&)(id_token|state)=/.test(x)) { window.BACK = x; history.replaceState(null, '', location.pathname) } }</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="site.css?v=59">
-<link rel="stylesheet" href="pages.css?v=59">
+<link rel="stylesheet" href="site.css?v=60">
+<link rel="stylesheet" href="pages.css?v=60">
 </head>
 <body data-page="login">
-<main class="wrap page"><div class="none glass"><p role="status">Logging you in. This only takes a second.</p></div></main>
-<script src="util.js?v=59"></script>
-<script src="config.js?v=59"></script>
-<script src="shell.js?v=59"></script>
-<script src="words.js?v=59"></script>
-<script src="account.js?v=59"></script>
-<script>ACC.googleFinish(window.BACK); delete window.BACK;</script>
+<div class="authbg" id="authbg" aria-hidden="true"></div>
+<main class="auth"><div class="authc glass" id="auth"></div></main>
+<script src="util.js?v=60"></script>
+<script src="config.js?v=60"></script>
+<script src="shell.js?v=60"></script>
+<script src="words.js?v=60"></script>
+<script src="account.js?v=60"></script>
+<script src="backs.js?v=60"></script>
+<script>
+heroRun($('#authbg'), HERO.stars);
+if (window.BACK) { $('#auth').innerHTML = '<p role="status">Logging you in. This only takes a second.</p>'; ACC.googleFinish(window.BACK); delete window.BACK } else ACC.authPage($('#auth'), false);
+</script>
 </body>
 </html>
