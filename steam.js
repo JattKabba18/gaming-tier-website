@@ -6,7 +6,7 @@ const LOGO = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><p
 let rows = 3;
 const connect = async b => { b.disabled = true; try { await ACC.steamStart() } catch (e) { toast(e.message) } b.disabled = false };
 const S = window.STEAM = {LOGO, time, hours, ids, connect,
-  offer: `<div class="stm none glass"><span class="big">${LOGO}</span><h2>Bring your Steam games</h2><p>See your hours here, show them on your profile, and add the games you’ve played in one go. You log in on Steam’s own page, so GGOAT never sees your password.</p><button class="btn main" data-steam="on">${LOGO}Connect Steam</button><p class="soft">In Steam, your profile and <strong>Game details</strong> need to be set to Public. You’ll find both under Edit profile, then Privacy settings.</p></div>`,
+  offer: `<div class="stm none glass"><span class="big">${LOGO}</span><h2>Bring your Steam games</h2><p>See your hours here, show them on your profile, and add the games you’ve played in one go. You log in on Steam’s own page, so KaaTia never sees your password.</p><button class="btn main" data-steam="on">${LOGO}Connect Steam</button><p class="soft">In Steam, your profile and <strong>Game details</strong> need to be set to Public. You’ll find both under Edit profile, then Privacy settings.</p></div>`,
   async draw(B, s, mine) {
     if (!s) { B.innerHTML = mine ? S.offer : '<div class="none glass"><p>Steam isn’t connected here.</p></div>'; return }
     const [map, lib] = await Promise.all([ids(), library().catch(() => null)]); if (!B.isConnected) return;
@@ -21,7 +21,7 @@ const S = window.STEAM = {LOGO, time, hours, ids, connect,
   async matches(s) { const [map, lib] = await Promise.all([ids(), library()]), M = new Map(); for (const g of s.games) { const l = lib.by.get(map[g[0]]); if (l && g[2] > 0) { const was = M.get(l.s); M.set(l.s, {game: l.s, name: l.n, cover: l.c, status: g[3] > 0 || was?.status === 'playing' ? 'playing' : 'played'}) } } return [...M.values()] },
   async act(k, b, s, B, again) {
     if (k === 'on') return connect(b); if (k === 'more') { const n = $$('.shelf .gc', B).length; rows += 4; await S.draw(B, s, again.mine); $$('.shelf .gc', B)[n]?.focus({preventScroll: true}); return }
-    if (k === 'off') return SOCIAL.sure('Disconnect Steam?', 'Your Steam name, games and hours are deleted from GGOAT. Games you added to My games stay.', 'Disconnect', async () => { await ACC.steamDrop(); toast('Steam disconnected.'); again() });
+    if (k === 'off') return SOCIAL.sure('Disconnect Steam?', 'Your Steam name, games and hours are deleted from KaaTia. Games you added to My games stay.', 'Disconnect', async () => { await ACC.steamDrop(); toast('Steam disconnected.'); again() });
     b.disabled = true;
     try {
       if (k === 'sync') { const r = await ACC.steamSync(); toast(r.hidden ? 'Steam is still keeping your games private.' : 'Your Steam games are up to date.'); again() }

@@ -1,7 +1,7 @@
 /* The game quiz. On arenas.html it draws the picker; on quiz.html it runs the quiz.
    Questions are the written ones in quizdata.js plus ones made from the game's own details. */
 {
-const KEY = 'ggoat-quiz', best = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} } };
+const KEY = 'kaatia-quiz', best = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} } };
 const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]] } return a }, take = (a, n) => mix(a).slice(0, n);
 const url = s => 'quiz.html?g=' + encodeURIComponent(s), STAR = ['grand-theft-auto-vi', 'grand-theft-auto-v', 'red-dead-redemption-2', 'the-witcher-3-wild-hunt', 'elden-ring', 'the-last-of-us', 'minecraft--1', 'god-of-war--1', 'cyberpunk-2077', 'grand-theft-auto-san-andreas', 'baldurs-gate-iii', 'portal-2', 'the-legend-of-zelda-breath-of-the-wild', 'the-elder-scrolls-v-skyrim', 'resident-evil-4', 'dark-souls', 'halo-combat-evolved', 'call-of-duty-4-modern-warfare', 'bioshock', 'mass-effect-2', 'half-life-2', 'final-fantasy-vii', 'metal-gear-solid', 'fallout-new-vegas', 'undertale', 'hades--1', 'stardew-valley', 'super-mario-odyssey', 'the-legend-of-zelda-ocarina-of-time', 'grand-theft-auto-iv', 'grand-theft-auto-vice-city', 'among-us'];
 
@@ -47,7 +47,7 @@ async function start() {
   M.innerHTML = '<p class="soft">Getting your quiz ready…</p>';
   try { [L, G] = await Promise.all([library(), load(s)]) } catch (e) { return oops('The quiz didn’t load. Check your connection and try again.') }
   if (!G) return oops('We couldn’t find that game.');
-  document.title = `${G.n} quiz | GGOAT`;
+  document.title = `${G.n} quiz | KaaTia`;
   const me = L.by.get(s), near = L.games.filter(g => g.s !== s && g.t && g.t * 1000 < Date.now() && slug(g.n) !== slug(G.n) && !(G.se || []).some(x => slug(g.n).includes(slug(x))) && (!me || g.g.some(x => me.g.includes(x)))).sort((a, b) => b.v + b.h - a.v - a.h).slice(0, 60);
   const O = (await Promise.all(take(near, 8).map(g => load(g.s).catch(() => null)))).filter(Boolean), W = QUIZ[s] || [], story = W.filter(q => q.s), facts = W.filter(q => !q.s);
   const build = spoil => {

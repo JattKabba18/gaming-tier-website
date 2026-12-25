@@ -1,4 +1,4 @@
--- GGOAT accounts, reviews, game lists, loadouts, arena champions and feedback.
+-- KaaTia accounts, reviews, game lists, loadouts, arena champions and feedback.
 -- Paste all of this into Supabase > SQL Editor and press Run. It is safe to run again after an update.
 
 create table if not exists public.profiles (

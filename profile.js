@@ -11,11 +11,11 @@ async function load() {
   if (!P) { M.innerHTML = `<div class="none glass"><p>Log in to keep track of your games, build lists and loadouts, and write reviews that show on each game’s page.</p><button class="btn main" id="in">Log in</button><button class="btn" id="up">Create an account</button></div>`; $('#in').onclick = () => ACC.need(); $('#up').onclick = () => ACC.user || ACC.login('up'); return }
   mine = ACC.user?.id === P.id;
   const [shelf, lists, loadouts, reviews, champs, steam] = await Promise.all([ACC.shelf(P.id), ACC.lists({user: P.id}), ACC.loadouts({user: P.id, limit: 300}), ACC.reviews({user: P.id, limit: 300}), ACC.champions(P.id), ACC.steam(P.id).catch(() => null)]);
-  if (me !== run) return; let c = champs; if (mine && !c) try { c = JSON.parse(localStorage.getItem('ggoat1') || '{}').champs } catch (e) {}
+  if (me !== run) return; let c = champs; if (mine && !c) try { c = JSON.parse(localStorage.getItem('kaatia1') || '{}').champs } catch (e) {}
   D = {shelf, lists, loadouts, reviews, steam, champs: Object.entries(c || {}).filter(([a, k]) => ARENA.byId[a]?.by[k]).reverse()}; draw();
 }
 function draw() {
-  document.title = `${mine ? 'My games' : P.username} | GGOAT`;
+  document.title = `${mine ? 'My games' : P.username} | KaaTia`;
   M.innerHTML = `<div class="id">${avatar(P.username)}<div><h1>${mine && ACC.user.device ? 'My games' : esc(P.username)}</h1><p class="stat">${many(D.shelf.length, 'game', 'games')}${many(D.reviews.length, 'review', 'reviews')}${many(D.loadouts.length, 'loadout', 'loadouts')}${many(D.lists.length, 'list', 'lists')}${D.steam ? `<span><b>${STEAM.hours(D.steam.minutes)}</b> hours on Steam</span>` : ''}</p></div>${mine ? `<div class="row">${ACC.cloud ? (D.steam ? '' : `<button class="btn main small" data-steam="on">${STEAM.LOGO}Connect Steam</button>`) + '<button class="btn small" id="name">Change username</button>' + (ACC.user.mail ? '<button class="btn small" id="pw">Change password</button>' : '') + '<button class="btn small" id="out">Log out</button><button class="btn small" id="gone">Delete account</button>' : ''}</div>` : ''}</div>${mine ? SOCIAL.note() : ''}
   <div class="tabs" role="group" aria-label="Show" style="margin-top:16px">${[['games', 'Games'], ['lists', 'Lists'], ['loadouts', 'Loadouts'], ['reviews', 'Reviews'], ['champions', 'Champions'], ...(ACC.cloud && (mine || D.steam) ? [['steam', 'Steam']] : [])].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${k === tab}">${n}</button>`).join('')}</div><div id="body"></div>`;
   if (mine && ACC.cloud) {

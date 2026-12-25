@@ -1,12 +1,13 @@
-// Links a Steam account to a GGOAT account and reads its games. Runs on Supabase, because the Steam key must stay secret:
+// Links a Steam account to a KaaTia account and reads its games. Runs on Supabase, because the Steam key must stay secret:
 // Supabase > Edge Functions > Secrets > STEAM_API_KEY. People sign in on Steam's own page, so their password never reaches us.
 // @ts-nocheck
-const SITE = (Deno.env.get('SITE_URL') || 'https://sidhucoding.github.io/gaming-tier-website/').replace(/\/?$/, '/');
-const BACK = SITE + 'profile.html', OPENID = 'https://steamcommunity.com/openid/login', API = 'https://api.steampowered.com/';
+// the only addresses this answers: the site's own, and the GitHub one it started on
+const SITES = ['https://kaatia.com/', 'https://sidhucoding.github.io/gaming-tier-website/'];
+const OPENID = 'https://steamcommunity.com/openid/login', API = 'https://api.steampowered.com/';
 const DB = Deno.env.get('SUPABASE_URL');
 const named = (list, old) => { try { const k = JSON.parse(Deno.env.get(list) || '{}'); if (k.default) return k.default } catch { /* older projects */ } return Deno.env.get(old) || '' };
 const PUBLIC = named('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY'), SECRET = named('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY');
-const CORS = {'access-control-allow-origin': new URL(SITE).origin, 'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info', 'access-control-allow-methods': 'POST, OPTIONS', 'content-type': 'application/json', vary: 'origin'};
+const cors = site => ({'access-control-allow-origin': new URL(site).origin, 'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info', 'access-control-allow-methods': 'POST, OPTIONS', 'content-type': 'application/json', vary: 'origin'});
 class Say extends Error { constructor(text, status = 400) { super(text); this.status = status } }
 
 const db = async (path, init = {}) => {
@@ -31,7 +32,7 @@ async function proven(p, state) {
   let back; try { back = new URL(g('return_to')) } catch { throw bad }
   const signed = g('signed').split(','), need = ['op_endpoint', 'claimed_id', 'identity', 'return_to', 'response_nonce', 'assoc_handle'];
   if (!id || g('mode') !== 'id_res' || g('identity') !== g('claimed_id') || g('op_endpoint') !== OPENID || !need.every(k => signed.includes(k))) throw bad;
-  if (back.origin + back.pathname !== BACK || !/^[\w-]{20,60}$/.test(state) || back.searchParams.get('state') !== state) throw bad;
+  if (!SITES.some(s => back.origin + back.pathname === s + 'profile.html') || !/^[\w-]{20,60}$/.test(state) || back.searchParams.get('state') !== state) throw bad;
   if (!(Math.abs(Date.now() - Date.parse(g('response_nonce').slice(0, 20))) < 10 * 6e4)) throw new Say('That Steam sign-in took too long. Try connecting again.');
   const body = new URLSearchParams(); for (const [k, v] of Object.entries(p)) if (/^openid\.[\w.]{1,60}$/.test(k) && String(v).length < 3000) body.set(k, String(v));
   body.set('openid.mode', 'check_authentication');
@@ -48,8 +49,9 @@ async function read(id) {
 }
 
 Deno.serve(async req => {
-  const answer = (o, status = 200) => new Response(JSON.stringify(o), {status, headers: CORS});
-  if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers: CORS});
+  const site = SITES.find(s => new URL(s).origin === req.headers.get('origin')) || SITES[0], headers = cors(site);
+  const answer = (o, status = 200) => new Response(JSON.stringify(o), {status, headers});
+  if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers});
   try {
     if (req.method !== 'POST') throw new Say('Not found', 404);
     const user = await caller(req), {action, state = '', params} = await req.json().catch(() => ({}));
@@ -57,7 +59,7 @@ Deno.serve(async req => {
     if (action === 'start') {
       if (!/^[\w-]{20,60}$/.test(state)) throw new Say('Try connecting again.');
       const NS = 'http://specs.openid.net/auth/2.0', pick = NS + '/identifier_select';
-      return answer({url: OPENID + '?' + new URLSearchParams({'openid.ns': NS, 'openid.mode': 'checkid_setup', 'openid.return_to': `${BACK}?steam=1&state=${state}`, 'openid.realm': SITE, 'openid.identity': pick, 'openid.claimed_id': pick})});
+      return answer({url: OPENID + '?' + new URLSearchParams({'openid.ns': NS, 'openid.mode': 'checkid_setup', 'openid.return_to': `${site}profile.html?steam=1&state=${state}`, 'openid.realm': site, 'openid.identity': pick, 'openid.claimed_id': pick})});
     }
     if (action === 'link') {
       const id = await proven(params, String(state)), row = await read(id);

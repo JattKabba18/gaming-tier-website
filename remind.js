@@ -1,7 +1,7 @@
 /* Release reminders. Saved in this browser. Checked whenever any page of the site is open: a note on the page, plus a system notification if the visitor allowed them.
    A closed browser can't be reached without a server, so the reminder box also offers a calendar alert, which works on any phone. */
 {
-const KEY = 'ggoat-remind', read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} } }, keep = R => { try { localStorage.setItem(KEY, JSON.stringify(R)); return true } catch { return false } };
+const KEY = 'kaatia-remind', read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} } }, keep = R => { try { localStorage.setItem(KEY, JSON.stringify(R)); return true } catch { return false } };
 const at = d => { const u = new Date(d * 1000); return +new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate()) }, day = d => new Date(at(d)).toLocaleDateString('en', {month: 'long', day: 'numeric', year: 'numeric'}), when = r => !r.d ? '' : r.dh || day(r.d);
 const allowed = () => 'Notification' in window && Notification.permission === 'granted';
 async function ping(title, body, url) { if (!allowed()) return; const o = {body, icon: new URL('icon.svg', location.href).href, tag: url, data: new URL(url, location.href).href}; try { const w = await navigator.serviceWorker?.ready; if (w) return await w.showNotification(title, o) } catch {} try { new Notification(title, o).onclick = () => { focus(); location.href = o.data } } catch {} }
@@ -37,7 +37,7 @@ addEventListener('load', () => check()); setInterval(check, 6e4); document.addEv
 const stamp = d => new Date(at(d)).toLocaleDateString('sv').replace(/-/g, '');
 function calendarLinks(s, r) {
   const t = `${r.n} is out`, u = new URL(gameUrl(s), location.href).href, D = stamp(r.d), ic = x => x.replace(/([\\;,])/g, '\\$1');
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//GGOAT//Release reminders//EN', 'BEGIN:VEVENT', `UID:${s}@ggoat`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART:${D}T090000`, `DTEND:${D}T093000`, `SUMMARY:${ic(t)}`, `DESCRIPTION:${u}`, `URL:${u}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${ic(t)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//KaaTia//Release reminders//EN', 'BEGIN:VEVENT', `UID:${s}@kaatia`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART:${D}T090000`, `DTEND:${D}T093000`, `SUMMARY:${ic(t)}`, `DESCRIPTION:${u}`, `URL:${u}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${ic(t)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   return {google: `https://calendar.google.com/calendar/render?${new URLSearchParams({action: 'TEMPLATE', text: t, dates: `${D}T090000/${D}T093000`, details: u})}`, file: URL.createObjectURL(new Blob([ics], {type: 'text/calendar'})), name: `${s}.ics`};
 }
 window.REMIND = {
@@ -48,6 +48,6 @@ window.REMIND = {
     navigator.serviceWorker?.register('sw.js').catch(() => {});
     if ('Notification' in window && Notification.permission === 'default') try { await Notification.requestPermission() } catch {}
     const r = R[s], exact = r.d && !r.dh, c = exact && calendarLinks(s, r);
-    sheet('Reminder is on', `<p>${exact ? `${esc(r.n)} comes out on ${day(r.d)}.` : `${esc(r.n)} has no exact day yet. We’ll tell you when it gets one, and again when it’s out.`}</p><p class="soft">${allowed() ? 'You’ll get a notification if GGOAT is open in your browser that day. If it’s closed, a note will be waiting on your next visit.' : 'A note will be waiting the next time you open GGOAT in this browser. Notifications are off for this site, and you can turn them on in your browser’s site settings.'}</p>${exact ? `<p><b>Want an alert even when GGOAT is closed?</b> Add it to your calendar and your phone will tell you that morning.</p><div class="row"><a class="btn main" href="${esc(c.google)}" target="_blank" rel="noopener">Google Calendar</a><a class="btn" href="${c.file}" download="${esc(c.name)}">Apple or Outlook</a></div>` : ''}`, '560px');
+    sheet('Reminder is on', `<p>${exact ? `${esc(r.n)} comes out on ${day(r.d)}.` : `${esc(r.n)} has no exact day yet. We’ll tell you when it gets one, and again when it’s out.`}</p><p class="soft">${allowed() ? 'You’ll get a notification if KaaTia is open in your browser that day. If it’s closed, a note will be waiting on your next visit.' : 'A note will be waiting the next time you open KaaTia in this browser. Notifications are off for this site, and you can turn them on in your browser’s site settings.'}</p>${exact ? `<p><b>Want an alert even when KaaTia is closed?</b> Add it to your calendar and your phone will tell you that morning.</p><div class="row"><a class="btn main" href="${esc(c.google)}" target="_blank" rel="noopener">Google Calendar</a><a class="btn" href="${c.file}" download="${esc(c.name)}">Apple or Outlook</a></div>` : ''}`, '560px');
   }};
 }

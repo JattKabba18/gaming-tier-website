@@ -1,4 +1,4 @@
-/* GGOAT library.
+/* KaaTia library.
    GAMES: one game per entry, grouped by release year: "Title;genres;scene".
    Genre letters: s shooter, b battle royale, r role-playing, o open world, a action-adventure, h horror, c racing,
    p platformer, f fighting, t sports, i indie, g strategy and tactics, v survival and crafting, m online and competitive,

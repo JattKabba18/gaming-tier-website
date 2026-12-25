@@ -1,4 +1,4 @@
-name: Publish GGOAT
+name: Publish KaaTia
 on:
   push:
     branches: [main]

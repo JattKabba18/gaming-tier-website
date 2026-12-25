@@ -3,7 +3,7 @@
    without it, everything stays in this browser. */
 {
 const C = window.CONFIG || {}, cloud = /^https:\/\/[\w.-]+$/.test((C.supabaseUrl || '').replace(/\/$/, '')) && !!C.supabaseKey && !/^sb_secret_/.test(C.supabaseKey);
-const KEY = 'ggoat-me', now = () => new Date().toISOString(), uid = () => crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
+const KEY = 'kaatia-me', now = () => new Date().toISOString(), uid = () => crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
 const blank = () => ({reviews: {}, shelf: {}, lists: [], loadouts: [], feedback: [], votes: {}});
 let D = blank(); try { D = {...D, ...JSON.parse(localStorage.getItem(KEY) || '{}')} } catch (e) {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(D)) } catch (e) { throw new Error('Your browser is blocking storage, so this couldn’t be saved.') } };
@@ -38,7 +38,7 @@ const ready = (async () => {
   const {data} = await sb.auth.getSession(); await who(data.session).catch(() => {});
   sb.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_IN' && s?.user && s.user.id !== me?.id) setTimeout(async () => { await who(s).catch(() => {}); if (me) await moveIn(); tell() }, 0); if (ev === 'SIGNED_OUT' && me) { me = null; tell() } });
   if (me) await moveIn();
-  if (me && !me.mail && /^player\d{4}$/.test(me.name)) { let seen; try { seen = sessionStorage.getItem('ggoat-name'); sessionStorage.setItem('ggoat-name', 1) } catch (e) {} if (!seen) setTimeout(() => A.pickName(), 300) }
+  if (me && !me.mail && /^player\d{4}$/.test(me.name)) { let seen; try { seen = sessionStorage.getItem('kaatia-name'); sessionStorage.setItem('kaatia-name', 1) } catch (e) {} if (!seen) setTimeout(() => A.pickName(), 300) }
   /* back from Google or Discord without finishing */
   { const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1)), no = q.get('error') || h.get('error'); if (no && !me) { ['error', 'error_code', 'error_description', 'sb'].forEach(k => q.delete(k)); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '')); toast(no === 'access_denied' && !/expired/i.test(q + h) ? 'Login cancelled.' : 'That login didn’t work. Try again.') } }
   /* back from the link in a "forgot password" email */
@@ -102,12 +102,12 @@ const A = window.ACC = {
   async googleStart(page) {
     const rnd = () => [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, '0')).join(''), state = rnd(), nonce = rnd();
     const sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce)))].map(x => x.toString(16).padStart(2, '0')).join('');
-    try { sessionStorage.setItem('ggoat-google', JSON.stringify({state, nonce, page})) } catch (e) { return toast('Your browser is blocking storage, which logging in needs.') }
+    try { sessionStorage.setItem('kaatia-google', JSON.stringify({state, nonce, page})) } catch (e) { return toast('Your browser is blocking storage, which logging in needs.') }
     location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({client_id: C.googleId, redirect_uri: new URL('login.html', location.href).href, response_type: 'id_token', scope: 'openid email profile', state, nonce: sum, prompt: 'select_account'});
   },
   async googleFinish(text) {
     const q = new URLSearchParams(text), home = new URL('./', location.href).href; let s = {};
-    try { s = JSON.parse(sessionStorage.getItem('ggoat-google')) || {}; sessionStorage.removeItem('ggoat-google') } catch (e) {}
+    try { s = JSON.parse(sessionStorage.getItem('kaatia-google')) || {}; sessionStorage.removeItem('kaatia-google') } catch (e) {}
     const to = String(s.page || '').startsWith(home) ? s.page : home, fail = why => location.replace(to + (to.includes('?') ? '&' : '?') + 'error=' + why);
     await ready; if (!sb) return location.replace(home);
     if (!s.state || q.get('state') !== s.state || !q.get('id_token')) return me ? location.replace(to) : fail(q.get('error') === 'access_denied' ? 'access_denied' : 'login');
@@ -155,8 +155,8 @@ const A = window.ACC = {
 
   /* Steam: whose account it is gets confirmed on Steam's own page, then its games are read on the server */
   async steam(user) { await ready; const id = user || me?.id; return sb && id ? await must(sb.from('steam').select('*').eq('user_id', id).maybeSingle()) : null },
-  async steamStart() { if (!await A.need()) return; const state = uid(); const {url} = await ask({action: 'start', state}); if (!/^https:\/\/steamcommunity\.com\/openid\/login\?/.test(url)) throw new Error('Try connecting again.'); sessionStorage.setItem('ggoat-steam', state); location.href = url },
-  async steamFinish(q) { const state = q.get('state'), mine = sessionStorage.getItem('ggoat-steam'); sessionStorage.removeItem('ggoat-steam'); if (q.get('openid.mode') === 'cancel') throw new Error('Steam wasn’t connected.'); if (!me) throw new Error('Log in first, then connect Steam.'); if (!state || state !== mine) throw new Error('That Steam sign-in didn’t start here. Try connecting again.'); return await ask({action: 'link', state, params: Object.fromEntries([...q].filter(([k]) => k.startsWith('openid.')))}) },
+  async steamStart() { if (!await A.need()) return; const state = uid(); const {url} = await ask({action: 'start', state}); if (!/^https:\/\/steamcommunity\.com\/openid\/login\?/.test(url)) throw new Error('Try connecting again.'); sessionStorage.setItem('kaatia-steam', state); location.href = url },
+  async steamFinish(q) { const state = q.get('state'), mine = sessionStorage.getItem('kaatia-steam'); sessionStorage.removeItem('kaatia-steam'); if (q.get('openid.mode') === 'cancel') throw new Error('Steam wasn’t connected.'); if (!me) throw new Error('Log in first, then connect Steam.'); if (!state || state !== mine) throw new Error('That Steam sign-in didn’t start here. Try connecting again.'); return await ask({action: 'link', state, params: Object.fromEntries([...q].filter(([k]) => k.startsWith('openid.')))}) },
   async steamSync() { return await ask({action: 'sync'}) },
   async steamShow(on) { await must(sb.from('steam').update({shown: on}).eq('user_id', me.id)) },
   async steamDrop() { await must(sb.from('steam').delete().eq('user_id', me.id)) },

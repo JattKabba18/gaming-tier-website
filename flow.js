@@ -1,4 +1,4 @@
-/* The Steam section on the front page: games leave Steam, turn gold on the way and land on GGOAT. */
+/* The Steam section on the front page: games leave Steam, turn gold on the way and land on KaaTia. */
 {
 const box = $('#flow'), cv = $('canvas', box), g = cv.getContext('2d'), from = $('.fs', box), to = $('.fg2', box), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const GAMES = [['counter-strike-2', 412], ['elden-ring', 190], ['stardew-valley', 97], ['baldurs-gate-iii', 86], ['cyberpunk-2077', 67], ['the-witcher-3-wild-hunt', 143], ['red-dead-redemption-2', 120], ['hades--1', 58]];

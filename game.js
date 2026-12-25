@@ -54,7 +54,7 @@ const SHOP = /steampowered|epicgames|gog\.com|store\.playstation|microsoft\.com|
 async function start() {
   if (!/^[a-z0-9-]{1,200}$/.test(s)) throw new Error('missing');
   const r = await fetch(`data/g/${shard(s)}.json`); if (!r.ok) throw new Error('load'); G = (await r.json())[s]; if (!G) throw new Error('missing');
-  me = {game: s, name: G.n, cover: G.c, genres: G.g}; document.title = `${G.n} | GGOAT`;
+  me = {game: s, name: G.n, cover: G.c, genres: G.g}; document.title = `${G.n} | KaaTia`;
   const wide = G.art[0] || G.sh[0], soon = isSoon(), in_ = ARENA.list.filter(a => a.items.some(i => i.open === s)).slice(0, 14), ty = G.ty && !/main game/i.test(G.ty) ? G.ty : '';
   M.innerHTML = `<div class="ban ${wide ? '' : 'soft'}"><img src="${igdb(wide || G.c, wide ? '1080p' : 'cover_big')}" alt=""></div>
   <div class="wrap">${clock()}<div class="top2">
@@ -113,7 +113,7 @@ async function refresh() {
   const [st, sc, a, b, my] = await Promise.all([ACC.status(s).catch(() => ''), ACC.score(s).catch(() => null), ACC.reviews({game: s}).catch(fail('#rv')), ACC.loadouts({game: s}).catch(fail('#lo')), mineNow()]);
   ST = st || ''; showAdd();
   if (!busy) { MINE = my || null; showMine() }
-  const o = $('#ours'); o.hidden = !sc; if (sc) o.outerHTML = ring(sc.score, 10, 'GGOAT players', many(sc.reviews, 'rating here', 'ratings here'), 'var(--coral)').replace('<div>', '<div id="ours">');
+  const o = $('#ours'); o.hidden = !sc; if (sc) o.outerHTML = ring(sc.score, 10, 'KaaTia players', many(sc.reviews, 'rating here', 'ratings here'), 'var(--coral)').replace('<div>', '<div id="ours">');
   if (a) { RV = a; $('#rv').innerHTML = a.map(r => SOCIAL.review(r)).join('') || '<p class="soft">Nobody has reviewed this yet. Yours could be the first.</p>'; $$('[data-do=review]').forEach(x => x.textContent = my?.body ? 'Edit my review' : 'Write a review') }
   if (b) { LO = b; $('#lo').innerHTML = b.map(r => SOCIAL.loadout(r)).join('') || '<p class="soft">No loadouts yet. Share the setup you play with.</p>' }
 }

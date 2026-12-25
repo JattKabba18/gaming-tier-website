@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 const file = path.join(path.resolve(process.argv[2] || '_site'), 'data/now.json'), {IGDB_CLIENT_ID: ID, IGDB_CLIENT_SECRET: SECRET} = process.env;
 const old = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {}, out = {...old, at: Date.now()}, log = [];
-const UA = 'GGOAT/1.0 (+https://sidhucoding.github.io/gaming-tier-website/)', now = Date.now(), sec = Math.floor(now / 1000);
+const UA = 'KaaTia/1.0 (+https://kaatia.com/)', now = Date.now(), sec = Math.floor(now / 1000);
 const get = async (u, o = {}) => { const r = await fetch(u, {...o, headers: {'User-Agent': UA, ...o.headers}, signal: AbortSignal.timeout(20000)}); if (!r.ok) throw new Error(`${new URL(u).host} answered ${r.status}`); return r };
 const step = async (k, f) => { try { const x = await f(); if (x?.length || (x && !Array.isArray(x))) { out[k] = x; log.push(`${k}: ${x.length ?? Object.keys(x).length}`) } else log.push(`${k}: nothing, kept the last copy`) } catch (e) { log.push(`${k} skipped: ${e.message}`) } };
 const web = u => /^https:\/\/[^\s"'<>]+$/.test(u || '') ? u : '';

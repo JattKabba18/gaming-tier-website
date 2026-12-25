@@ -1,8 +1,8 @@
-# GGOAT
+# KaaTia
 
 Pick the greatest game of all time, two at a time, then browse a library of about 10,000 games with a page for each one, reviews, loadouts and personal game lists.
 
-Live at https://sidhucoding.github.io/gaming-tier-website/
+Address: https://kaatia.com (first published at https://sidhucoding.github.io/gaming-tier-website/, which forwards there once the domain is connected)
 
 Every change on the `main` branch publishes the site again. It also publishes itself every Monday to pick up new games, scores and covers, and every hour to refresh the headlines, streams and schedules on the News and esports page. Tournaments, shows and famous players are lists in `calendar.js`; add a line when something new is announced.
 
@@ -29,13 +29,13 @@ Accounts run on the Supabase project `ggoat` (free plan, Canada). `supabase/sche
 
 Settings only you can change, at https://supabase.com/dashboard:
 
-1. **Authentication > URL Configuration.** Set **Site URL** to `https://sidhucoding.github.io/gaming-tier-website/` and add `https://sidhucoding.github.io/gaming-tier-website/**` under **Redirect URLs**.
+1. **Authentication > URL Configuration.** Set **Site URL** to `https://kaatia.com/` and add `https://kaatia.com/**` under **Redirect URLs**. Keep `https://sidhucoding.github.io/gaming-tier-website/**` there until the domain works.
 2. **Authentication > Sign In / Providers > Email.** Supabase's built-in email only reaches your own team, so with **Confirm email** on, nobody else can finish signing up. Either:
    - turn **Confirm email** off. Anyone can sign up right away, but people can use an address they don't own, and a forgotten password can't be reset; or
    - keep it on and connect an email service under **Authentication > Emails > SMTP Settings**. The site then shows "Forgot your password?" by itself.
    Turn it back on, with an email service, before you add Google login.
-3. **Steam.** Get a key at https://steamcommunity.com/dev/apikey (domain: `sidhucoding.github.io`). Save it under **Edge Functions > Secrets** with the name `STEAM_API_KEY`. Nowhere else: Steam's rules say to keep it secret. The code that uses it is `supabase/functions/steam/index.ts`.
-4. **Google and Discord login.** Make an app at https://console.cloud.google.com/auth and https://discord.com/developers/applications, with this redirect address in both: `https://nuusqaloznxjunlszhzm.supabase.co/auth/v1/callback`. Paste each Client ID and Client Secret under **Sign In / Providers**. The button appears on the site by itself. The secrets go nowhere else. In Google, also add `https://sidhucoding.github.io/gaming-tier-website/login.html` under **Authorized redirect URIs**: with `googleId` filled in in `config.js`, Google returns there, so people see this site's address and not Supabase's. If the site moves to its own domain, add that address too.
+3. **Steam.** Get a key at https://steamcommunity.com/dev/apikey (domain: `kaatia.com`). Save it under **Edge Functions > Secrets** with the name `STEAM_API_KEY`. Nowhere else: Steam's rules say to keep it secret. The code that uses it is `supabase/functions/steam/index.ts`.
+4. **Google and Discord login.** Make an app at https://console.cloud.google.com/auth and https://discord.com/developers/applications, with this redirect address in both: `https://nuusqaloznxjunlszhzm.supabase.co/auth/v1/callback`. Paste each Client ID and Client Secret under **Sign In / Providers**. The button appears on the site by itself. The secrets go nowhere else. In Google, also add `https://kaatia.com/login.html` under **Authorized redirect URIs**: with `googleId` filled in in `config.js`, Google returns there, so people see this site's address and not Supabase's.
 
 ## 4. Looking after it
 

@@ -4,7 +4,7 @@ const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { cons
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, wait = ms => new Promise(r => setTimeout(r, calm ? Math.min(ms, 60) : ms));
 
 /* ---------- saved in this browser; copied to the account when someone is signed in ---------- */
-const KEY = 'ggoat1'; let S = {champs: {}, cur: null};
+const KEY = 'kaatia1'; let S = {champs: {}, cur: null};
 try { S = {...S, ...JSON.parse(localStorage.getItem(KEY) || '{}')}; delete S.sound } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) {} };
 
@@ -179,7 +179,7 @@ function setup(id) {
     ${opts.length > 1 ? `<div class="sizes" role="group" aria-label="Bracket size">${opts.map(s => `<button data-size="${s}" aria-pressed="${s === size}"><b>${s === n ? 'All ' + n : s}</b><small>${s - 1} picks</small></button>`).join('')}</div>` : ''}
     <p>${size === n ? `All ${n} go in, shuffled into a fresh bracket.` : a.year ? `The ${size} biggest names of ${a.year} go in.` : `${size} drawn at random from ${n}, so every run is different.`}</p>
     <div class="row"><button class="btn main" id="go">Start ${size - 1} picks</button>${S.cur?.id === id ? '<button class="btn" id="resume">Carry on where I left off</button>' : ''}</div>
-    <ul class="mini">${a.items.slice(0, 48).map(i => `<li>${art(i, 1)}<small>${esc(i.n)}</small></li>`).join('')}</ul>${n > 48 ? `<p class="soft" id="mleft" style="text-align:center">And ${n - 48} more.</p>` : ''}${/^(val|lol)-/.test(id) ? '<p class="soft" style="font-size:14px">GGOAT was created under Riot Games’ “Legal Jibber Jabber” policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.</p>' : ''}</div></div>`;
+    <ul class="mini">${a.items.slice(0, 48).map(i => `<li>${art(i, 1)}<small>${esc(i.n)}</small></li>`).join('')}</ul>${n > 48 ? `<p class="soft" id="mleft" style="text-align:center">And ${n - 48} more.</p>` : ''}${/^(val|lol)-/.test(id) ? '<p class="soft" style="font-size:14px">KaaTia was created under Riot Games’ “Legal Jibber Jabber” policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.</p>' : ''}</div></div>`;
   };
   /* the preview of contenders ends on a full row too */
   const trim = () => { const m = $('.mini', d); if (n <= 48 || !m.clientWidth) return; const keep = whole(48, getComputedStyle(m).gridTemplateColumns.split(' ').length); $$('li', m).forEach((x, i) => { x.hidden = i >= keep }); $('#mleft', d).textContent = `And ${n - keep} more.` };

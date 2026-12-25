@@ -6,11 +6,11 @@ seek: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="
 x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
 burger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
 star: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.500l2.900 6.100 6.600.900-4.800 4.600 1.200 6.600L12 17.500l-5.900 3.200 1.200-6.600L2.500 9.500l6.600-.900Z"/></svg>'};
-const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#ecca8a"/><path d="M12.500 8C7.500 18.500 11 27.500 19.500 31.500L23 45.500L32 57L41 45.500L44.500 31.500C53 27.500 56.500 18.500 51.500 8C49.500 16 45 21 38 23.500H26C19 21 14.500 16 12.500 8Z" fill="#22303a"/><path d="M19 33.500L9.500 35L17.500 40.500ZM45 33.500L54.500 35L46.500 40.500Z" fill="#22303a"/><path d="M24.200 30.500h2.800v2.800h2.800v2.800H27v2.800h-2.800v-2.800h-2.800v-2.800h2.800Z" fill="#ecca8a"/><circle cx="38" cy="36.600" r="1.900" fill="#ecca8a"/><circle cx="41.300" cy="33" r="1.900" fill="#ecca8a"/></svg>';
+const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#ecca8a"/><rect x="11" y="10" width="17" height="44" rx="5" fill="#22303a"/><path d="M17.700 26.500h3.600v3.700h3.700v3.600h-3.700v3.700h-3.600v-3.700h-3.700v-3.600h3.700Z" fill="#ecca8a"/><path d="M47 17L34 32L47 47" stroke="#22303a" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="46" cy="18.200" r="2.700" fill="#ecca8a"/><circle cx="46" cy="45.800" r="2.700" fill="#ecca8a"/></svg>';
 const here = document.body.dataset.page, cur = p => here === p ? ' aria-current="page"' : '';
 const top = document.createElement('div'); top.innerHTML = `<div class="back" aria-hidden="true"><i></i></div>
 <header class="top"><div class="wrap"><div class="bar glass">
-  <a class="brand" href="./" aria-label="GGOAT home">${LOGO}<span>GGOAT</span></a>
+  <a class="brand" href="./" aria-label="KaaTia home">${LOGO}<span>KaaTia</span></a>
   <nav class="nav" id="nav" aria-label="Main">
     <a href="games.html">All games</a>
     <div><button aria-expanded="false" data-menu>Browse ${ICON.down}</button><div class="menu two2" hidden>
@@ -37,7 +37,7 @@ const foot = document.createElement('footer'), COLS = {
   Discover: [['Top rated', 'games.html?sort=rating'], ['New releases', 'games.html?sort=new'], ['Coming soon', 'games.html?show=soon'], ['Game of the year', 'arenas.html#years'], ['World events', 'news.html#events']],
   'Get involved': [['Feedback', 'feedback.html'], ['Changelog', 'changelog.html'], ['Discord']],
   Legal: [['Terms and conditions', 'terms.html'], ['Privacy policy', 'privacy.html'], ['Copyright and credits', 'credits.html'], ['Cookie settings']]}; /* no address yet = shown as coming soon */
-foot.innerHTML = `<div class="wrap"><div class="foot"><div class="fabout"><a class="brand" href="./">${LOGO}<span style="display:inline">GGOAT</span></a><p>Crown the greatest games, two at a time. Keep track of what you play, and find what to play next.</p></div>${Object.entries(COLS).map(([t, L]) => `<nav aria-label="${t}"><h2>${t}</h2>${L.map(([n, u]) => u ? `<a href="${u}">${n}</a>` : `<span>${n} <i>Soon</i></span>`).join('')}</nav>`).join('')}</div><div class="fend"><span>© 2026 GGOAT</span><button id="totop">Back to top</button></div></div>`;
+foot.innerHTML = `<div class="wrap"><div class="foot"><div class="fabout"><a class="brand" href="./">${LOGO}<span style="display:inline">KaaTia</span></a><p>Crown the greatest games, two at a time. Keep track of what you play, and find what to play next.</p></div>${Object.entries(COLS).map(([t, L]) => `<nav aria-label="${t}"><h2>${t}</h2>${L.map(([n, u]) => u ? `<a href="${u}">${n}</a>` : `<span>${n} <i>Soon</i></span>`).join('')}</nav>`).join('')}</div><div class="fend"><span>© 2026 KaaTia</span><button id="totop">Back to top</button></div></div>`;
 document.body.append(foot);
 
 /* menus */
@@ -120,9 +120,9 @@ document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.targ
 const mine = +(/v=(\d+)/.exec($('script[src*="shell.js"]')?.src) || [])[1], first = Date.now(); let last = 0;
 const fresh = async () => {
   if (Date.now() - last < 12e4) return; last = Date.now();
-  try { const v = +(/shell\.js\?v=(\d+)/.exec(await (await fetch(location.pathname, {cache: 'no-cache'})).text()) || [])[1]; if (!(v > mine) || sessionStorage.getItem('ggoat-v') === String(v)) return;
+  try { const v = +(/shell\.js\?v=(\d+)/.exec(await (await fetch(location.pathname, {cache: 'no-cache'})).text()) || [])[1]; if (!(v > mine) || sessionStorage.getItem('kaatia-v') === String(v)) return;
     if ($('dialog[open]') || /INPUT|TEXTAREA/.test(document.activeElement?.tagName) || (location.hash === '#play' && Date.now() - first > 5000)) { last = 0; return }
-    sessionStorage.setItem('ggoat-v', v); location.reload() } catch {}
+    sessionStorage.setItem('kaatia-v', v); location.reload() } catch {}
 };
 addEventListener('load', fresh); document.addEventListener('visibilitychange', () => { if (!document.hidden) fresh() });
 }
