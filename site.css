@@ -147,3 +147,5 @@ select.field option[value="-"]{margin-top:17px;overflow:visible;position:relativ
 .pw{position:relative;display:block}.pw .field{padding-right:52px}.pw button{position:absolute;right:3px;top:3px;width:44px;height:40px;display:grid;place-items:center;border-radius:10px;color:var(--soft)}.pw svg{width:21px}.pw button:hover{color:var(--ink)}.pw [aria-pressed=true]{color:var(--gold)}
 /* each login button keeps its own company's colours */
 [data-with] img{width:20px;height:20px;object-fit:contain;flex:none}[data-with=google]{background:#fff;border-color:#747775;color:#1f1f1f}[data-with=google]:hover{background:#eef1f5}[data-with=discord]{background:#5865f2;border-color:transparent;color:#fff}[data-with=discord]:hover{background:#4752c4}
+/* not scrolled to yet, see reveal.js */
+.unseen{opacity:0!important}
