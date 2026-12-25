@@ -56,8 +56,7 @@ const mood = (a, b) => { document.body.style.setProperty('--a', a); document.bod
 /* ---------- front page ---------- */
 const PAGE = document.body.dataset.page === 'arenas';
 if (!PAGE) {
-$('#pano').innerHTML = panorama(); $('#o').insertAdjacentHTML('beforeend', CROWN);
-if (!calm && matchMedia('(pointer:fine)').matches) $('.hero').addEventListener('pointermove', e => { const x = e.clientX / innerWidth - .5; $$('.px').forEach(g => g.style.transform = `translateX(${-x * g.dataset.d}px)`) });
+$('#o').insertAdjacentHTML('beforeend', CROWN);
 { const g = byId.gta.by; $('#duel').innerHTML = '<h2>Which is the better GTA?</h2>' + card(g['grand-theft-auto-vi'], 'data-first="0"') + card(g['gta-san-andreas'], 'data-first="1"') + '<span class="vs" aria-hidden="true">VS</span>' }
 library().then(L => {
   const now = Date.now() / 1000, put = (id, G) => { if (G.length > 4) { $(id + ' .strip').innerHTML = G.map(gameCard).join(''); $(id).hidden = false } };
