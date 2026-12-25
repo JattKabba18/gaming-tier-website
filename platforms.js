@@ -12,32 +12,36 @@ const and = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' and '
 const same = s => { s = String(s).replace(/[™®©]/g, '').replace(/^(.+?), (The|A|An)\b/, '$2 $1').replace(/[([](xbox|windows|pc|game preview|playstation)[^)\]]*[)\]]/gi, ' ').replace(/\s*[-–:]?\s*(for )?(xbox (one|360|series x\s*[|/]\s*s)|xbox|windows( 1[01])?)( edition| version)?\s*$/i, ''); return slug(s).replace(/^the-/, '') };
 let ixP; const index = async () => { const lib = await library(); return ixP ??= (() => { const M = new Map(); for (const g of lib.games) { const k = same(g.n); if (k) M.has(k) ? M.get(k).push(g) : M.set(k, [g]) } for (const L of M.values()) L.sort((a, b) => (a.t || 9e9) - (b.t || 9e9)); return M })() };
 /* two games can share a name (a remake, say): old consoles get the oldest, the rest the newest that is out */
-const byName = (ix, x) => { const L = ix.get(same(x.name)); return !L ? null : x.kind === 'Xbox 360' ? L[0] : L.filter(g => g.t && g.t * 1000 < Date.now()).at(-1) || L.at(-1) };
+const byName = (ix, x) => { const L = ix.get(same(x.name)) || ix.get(same(x.name.replace(/[\s:–-]+(the )?(complete|steam|gold|goty|game of the year|ultimate|deluxe) edition$/i, ''))); return !L ? null : x.kind === 'Xbox 360' ? L[0] : L.filter(g => g.t && g.t * 1000 < Date.now()).at(-1) || L.at(-1) };
 
 /* the library can hold a game and its re-release under one name. Within ten years of each other they count as one game, the best known; a later remake stays apart */
+/* Steam ids the game database doesn't have */
+const FIX = {212910: 'call-of-duty-black-ops-ii'};
 const canon = (ix, g) => g && (ix.get(same(g.n)) || []).filter(x => x.t && g.t && Math.abs(x.t - g.t) < 10 * 31557600).sort((a, b) => b.v - a.v)[0] || g;
 
 const P = window.PLAT = {logo, NAME, SHORT, TAGS,
+  /* gives the page here for a game on any platform, or nothing */
+  async finder() { const [map, lib, ix] = await Promise.all([STEAM.ids(), library(), index()]); return x => STEAM.HUBS[x.app] ? null : canon(ix, lib.by.get(map[x.app] || FIX[x.app]) || byName(ix, x)) },
   async load(user) { const [steam, links, hours, tags] = await Promise.all([ACC.steam(user).catch(() => null), ACC.links(user).catch(() => []), ACC.hours(user).catch(() => []), ACC.tags(user).catch(() => ({}))]); return {steam, xbox: links.find(l => l.platform === 'xbox'), hours, tags} },
   any: S => !!(S && (S.steam?.games?.length || S.xbox?.games?.length || S.hours?.length)),
   /* one entry for each game: {key, slug, name, cover, from: [{p, minutes, recent, earned, possible, last, kind, typed}]} */
   async merge(S) {
     if (S.all) return S.all;
-    const [map, lib, ix] = await Promise.all([STEAM.ids(), library(), index()]), M = new Map();
-    const put = (x, g) => { g = canon(ix, g);
-      const key = g ? g.s : 'x:' + (same(x.name) || x.name); let e = M.get(key); if (!e) M.set(key, e = {key, slug: g?.s, name: g?.n || x.name, cover: g?.c, app: x.app, from: []}); e.app ??= x.app;
+    const [find, lib, ix] = await Promise.all([P.finder(), library(), index()]), M = new Map();
+    const put = (x, g) => {
+      const key = g ? g.s : STEAM.HUBS[x.app] ? 'hub:' + x.app : 'x:' + (same(x.name) || x.name); let e = M.get(key); if (!e) M.set(key, e = {key, slug: g?.s, name: g?.n || x.name, cover: g?.c, app: x.app, from: []}); e.app ??= x.app;
       const was = e.from.find(f => f.p === x.p); if (!was) return void e.from.push(x); if (x.typed && !was.typed) return; /* what the platform says counts, not what was typed in */
       for (const k of ['minutes', 'recent', 'earned', 'possible']) if (x[k] !== null) was[k] = (was[k] || 0) + x[k]; if (x.last > (was.last || '')) was.last = x.last;
     };
-    for (const g of S.steam?.games || []) { const x = {p: 'steam', app: g[0], name: g[1], minutes: g[2], recent: g[3], earned: null, possible: null, last: ''}; put(x, lib.by.get(map[g[0]]) || byName(ix, x)) }
-    for (const g of S.xbox?.games || []) { const x = {p: 'xbox', name: String(g[1]), minutes: g[2], recent: g[3], earned: g[4], possible: g[5], last: g[6] || '', kind: g[7] || ''}; put(x, byName(ix, x)) }
-    for (const h of S.hours || []) put({p: h.platform, name: h.name, minutes: h.minutes, recent: null, earned: null, possible: null, last: '', typed: 1}, lib.by.get(h.game) || {s: h.game, n: h.name, c: h.cover, t: 0});
+    for (const g of S.steam?.games || []) { const x = {p: 'steam', app: g[0], name: STEAM.HUBS[g[0]]?.name || g[1], minutes: g[2], recent: g[3], earned: null, possible: null, last: ''}; put(x, find(x)) }
+    for (const g of S.xbox?.games || []) { const x = {p: 'xbox', name: String(g[1]), minutes: g[2], recent: g[3], earned: g[4], possible: g[5], last: g[6] || '', kind: g[7] || ''}; put(x, find(x)) }
+    for (const h of S.hours || []) put({p: h.platform, name: h.name, minutes: h.minutes, recent: null, earned: null, possible: null, last: '', typed: 1}, canon(ix, lib.by.get(h.game)) || {s: h.game, n: h.name, c: h.cover, t: 0});
     const A = [...M.values()]; for (const e of A) { e.minutes = sum(e.from, 'minutes'); e.earned = sum(e.from, 'earned'); e.last = e.from.map(f => f.last || '').sort().at(-1) } A.sort((a, b) => b.minutes - a.minutes || b.earned - a.earned || (a.name < b.name ? -1 : 1)); return S.all = A;
   },
   chip: f => `<i class="pf ${f.p}">${SHORT[f.p]}${f.minutes ? ' ' + STEAM.hours(f.minutes) + ' h' : f.earned ? ` ${f.earned}${f.possible ? '/' + f.possible : ''}` : ''}</i>`,
   card(e) {
-    const img = e.cover ? igdb(e.cover) : e.app ? `https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${+e.app}/library_600x900.jpg` : '', href = e.slug ? gameUrl(e.slug) : e.app ? 'https://store.steampowered.com/app/' + +e.app : '', t = e.minutes ? STEAM.time(e.minutes) : e.earned ? many(e.earned, 'achievement', 'achievements') : 'Not played';
-    return `<${href ? `a href="${esc(href)}"${e.slug ? '' : ' target="_blank" rel="noopener"'}` : 'div'} class="gc"><span class="pic"><em>${esc(e.name)}</em>${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span><span><b>${esc(e.name)}</b><span class="by"><span class="hr">${t}</span></span><span class="pfs">${e.from.map(P.chip).join('')}</span></span></${href ? 'a' : 'div'}>`;
+    const img = e.cover ? igdb(e.cover) : e.app ? STEAM.art(e.app) : '', href = e.slug ? gameUrl(e.slug) : e.app ? STEAM.page(e.app) : '', t = e.minutes ? STEAM.time(e.minutes) : e.earned ? many(e.earned, 'achievement', 'achievements') : 'Not played';
+    return `<${href ? `a href="${esc(href)}"` : 'div'} class="gc"><span class="pic"><em>${esc(e.name)}</em>${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span><span><b>${esc(e.name)}</b><span class="by"><span class="hr">${t}</span></span><span class="pfs">${e.from.map(P.chip).join('')}</span></span></${href ? 'a' : 'div'}>`;
   },
 
   /* the "All platforms" section, and the one for Xbox (only = that platform) */
@@ -106,11 +110,12 @@ const P = window.PLAT = {logo, NAME, SHORT, TAGS,
     const me = P.run = (P.run || 0) + 1, u = ACC.user; if (!ACC.cloud || !u) { box.hidden = true; return }
     const S = await P.load(), map = await STEAM.ids(), E = P.any(S) ? await P.merge(S).then(async L => { const lib = await library(), k = canon(await index(), lib.by.get(s))?.s || s; return L.find(e => e.slug === k) }).catch(() => null) : null, mineApps = (S.steam?.games || []).filter(g => map[g[0]] === s || g[0] === E?.app).map(g => g[0]);
     const apps = [...new Set([...mineApps, ...(G.buy || []).map(x => +/store\.steampowered\.com\/app\/(\d+)/.exec(x[1])?.[1]).filter(Boolean), ...Object.keys(map).filter(k => map[k] === s).map(Number)])].slice(0, 4);
+    const hub = Object.entries(STEAM.HUBS).map(([a, h]) => h.games.includes(s) && (S.steam?.games || []).find(g => g[0] === +a && g[2])).find(Boolean), shared = hub ? `<div><h3><i class="pf steam">Steam</i><small>shared entry</small></h3><p><b>${STEAM.time(hub[2])}</b><small>Across all the ${esc(STEAM.HUBS[hub[0]].name)} games Steam counts together. It doesn’t say how much was this one.</small></p><a class="link" href="${STEAM.page(hub[0])}">See them together</a></div>` : '';
     const show = live => {
-      if (me !== P.run) return; const F = E ? E.from.map(f => f.p === 'steam' && live?.possible ? {...f, earned: live.earned, possible: live.possible} : f) : []; if (!F.length && !live?.playing) { box.hidden = true; return }
-      const src = [...new Set([...F.filter(f => !f.typed).map(f => f.p), ...(live?.playing ? ['steam'] : [])])], old = F.map(f => S[f.p]?.synced).filter(Boolean).sort()[0];
-      box.innerHTML = `${F.length ? `<div class="yt"><h2>Your time with this game</h2>${E.minutes ? `<p class="tot"><b>${STEAM.hours(E.minutes)}</b> hours${F.filter(f => f.minutes).length > 1 ? ' in total' : ''}</p>` : ''}</div>
-      <div class="yf">${F.map(f => `<div><h3><i class="pf ${f.p}">${NAME[f.p]}</i>${f.kind ? `<small>${esc(f.kind)}</small>` : ''}</h3><p>${f.minutes ? `<b>${STEAM.time(f.minutes)}</b>` : f.minutes === 0 ? 'Not played yet' : ''}${f.recent ? `<small>${STEAM.time(f.recent)} in the last two weeks</small>` : ''}${f.last ? `<small>Last played ${ago(f.last)}</small>` : ''}${f.typed ? '<small>You typed this in</small>' : ''}</p>${f.earned || f.possible ? `<div class="ach"><span>${f.possible ? `${f.earned} of ${f.possible}` : f.earned} achievements</span>${f.possible ? `<span class="bar1" role="img" aria-label="${Math.round(f.earned / f.possible * 100)}% done"><i style="width:${Math.min(100, f.earned / f.possible * 100)}%"></i></span>` : ''}</div>` : ''}</div>`).join('')}${live?.last?.length ? `<div class="lat"><h3>Latest achievements</h3><ul>${live.last.map(a => `<li><b>${esc(a.name)}</b>${a.about ? `<small>${esc(a.about)}</small>` : ''}</li>`).join('')}</ul></div>` : ''}</div>` : ''}
+      if (me !== P.run) return; const F = E ? E.from.map(f => f.p === 'steam' && live?.possible ? {...f, earned: live.earned, possible: live.possible} : f) : []; if (!F.length && !shared && !live?.playing) { box.hidden = true; return }
+      const src = [...new Set([...F.filter(f => !f.typed).map(f => f.p), ...(live?.playing || shared ? ['steam'] : [])])], old = [...F.map(f => f.p), ...(shared ? ['steam'] : [])].map(p => S[p]?.synced).filter(Boolean).sort()[0];
+      box.innerHTML = `${F.length || shared ? `<div class="yt"><h2>Your time with this game</h2>${E?.minutes ? `<p class="tot"><b>${STEAM.hours(E.minutes)}</b> hours${F.filter(f => f.minutes).length > 1 ? ' in total' : ''}</p>` : ''}</div>
+      <div class="yf">${F.map(f => `<div><h3><i class="pf ${f.p}">${NAME[f.p]}</i>${f.kind ? `<small>${esc(f.kind)}</small>` : ''}</h3><p>${f.minutes ? `<b>${STEAM.time(f.minutes)}</b>` : f.minutes === 0 ? 'Not played yet' : ''}${f.recent ? `<small>${STEAM.time(f.recent)} in the last two weeks</small>` : ''}${f.last ? `<small>Last played ${ago(f.last)}</small>` : ''}${f.typed ? '<small>You typed this in</small>' : ''}</p>${f.earned || f.possible ? `<div class="ach"><span>${f.possible ? `${f.earned} of ${f.possible}` : f.earned} achievements</span>${f.possible ? `<span class="bar1" role="img" aria-label="${Math.round(f.earned / f.possible * 100)}% done"><i style="width:${Math.min(100, f.earned / f.possible * 100)}%"></i></span>` : ''}</div>` : ''}</div>`).join('')}${shared}${live?.last?.length ? `<div class="lat"><h3>Latest achievements</h3><ul>${live.last.map(a => `<li><b>${esc(a.name)}</b>${a.about ? `<small>${esc(a.about)}</small>` : ''}</li>`).join('')}</ul></div>` : ''}</div>` : ''}
       <div class="yb"><p class="from">${src.map(logo).join('')}<span>${live?.playing ? `<b>${live.playing.toLocaleString()}</b> ${live.playing === 1 ? 'person is' : 'people are'} playing this on Steam right now. ` : ''}${src.length ? `Data retrieved from ${and(src.map(p => NAME[p]))}${old ? `, updated ${ago(old)}` : ''}.` : ''}${!S.steam ? ' Connect Steam to see your own hours here.' : ''}</span></p><div class="row">${!S.steam ? '<button class="btn small" data-y="steam">Connect Steam</button>' : ''}<button class="btn small" data-y="hand">Add hours from another platform</button></div></div>`;
       box.hidden = false; const k = $('[data-y=steam]', box); if (k) k.onclick = () => STEAM.connect(k); $('[data-y=hand]', box).onclick = () => P.hand({game: s, name: G.n, cover: G.c}, S, () => P.onGame(box, s, G));
     };

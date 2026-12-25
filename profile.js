@@ -44,7 +44,7 @@ function gone() {
 }
 const empty = (t, b, id) => `<div class="none glass"><p>${t}</p>${mine && b ? `<button class="btn main" id="${id}">${b}</button>` : ''}</div>`;
 function body() {
-  const B = $('#body'), pick = (t, f) => SOCIAL.pickGame(t, f);
+  const B = $('#body'), pick = (t, f, gear) => SOCIAL.pickGame(t, f, gear);
   $('#sec').textContent = one && tab === 'lists' ? '' : TITLE()[tab] || PLAT.NAME[tab]; $('#pmenu span').textContent = TITLE()[tab] || PLAT.NAME[tab];
   if (tab === 'steam' && ACC.cloud) STEAM.draw(B, D.steam, mine);
   else if (tab === 'played') PLAT.draw(B, S, mine);
@@ -61,7 +61,7 @@ function body() {
     if ($('#newl')) $('#newl').onclick = () => SOCIAL.writeList();
     if ($('#addl')) $('#addl').onclick = () => pick('Add to ' + l.title, async (g, d) => { try { await ACC.inList(l.id, g, true); d.close(); toast('Added to your list.') } catch (x) { toast(x.message) } });
     $$('[data-out]', B).forEach(b => b.onclick = async () => { try { await ACC.inList(l.id, l.items.find(i => i.game === b.dataset.out), false) } catch (x) { toast(x.message) } });
-  } else if (tab === 'loadouts') { B.innerHTML = D.loadouts.length ? `${mine ? '<div class="bar2"><span></span><button class="btn" id="newo">New loadout</button></div>' : ''}<div class="cards">${D.loadouts.map(r => SOCIAL.loadout(r, 1)).join('')}</div>` : empty(mine ? 'Save the setup you play with, for any game.' : 'No loadouts yet.', 'New loadout', 'newo'); if ($('#newo')) $('#newo').onclick = () => pick('Which game is it for?', (g, d) => { d.onclick = null; SOCIAL.writeLoadout(g) }) }
+  } else if (tab === 'loadouts') { B.innerHTML = D.loadouts.length ? `${mine ? '<div class="bar2"><span></span><button class="btn" id="newo">New loadout</button></div>' : ''}<div class="cards">${D.loadouts.map(r => SOCIAL.loadout(r, 1)).join('')}</div>` : empty(mine ? 'Save the setup you play with, for any game.' : 'No loadouts yet.', 'New loadout', 'newo'); if ($('#newo')) $('#newo').onclick = () => pick('Which game is it for?', (g, d) => { d.onclick = null; SOCIAL.writeLoadout(g) }, true) }
   else if (tab === 'reviews') { B.innerHTML = D.reviews.length ? `<div class="cards">${D.reviews.map(r => SOCIAL.review(r, 1)).join('')}</div>` : empty(mine ? 'You haven’t reviewed a game yet.' : 'No reviews yet.', 'Review a game', 'newr'); if ($('#newr')) $('#newr').onclick = () => pick('Which game did you play?', (g, d) => { d.onclick = null; SOCIAL.writeReview(g) }) }
   else B.innerHTML = D.champs.length ? `<div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">${D.champs.map(([a, k]) => { const A = ARENA.byId[a], i = A.by[k]; return `<a class="gc" href="${i.open ? gameUrl(i.open) : 'arenas.html#' + a}"><span class="pic">${ARENA.art(i, 1)}</span><span><b>${esc(i.n)}</b><span class="by">${esc(A.q)}</span></span></a>` }).join('')}</div>` : `<div class="none glass"><p>${mine ? 'Finish an arena and your winner shows up here.' : 'No champions yet.'}</p>${mine ? '<a class="btn main" href="arenas.html#arenas">Choose an arena</a>' : ''}</div>`;
 }

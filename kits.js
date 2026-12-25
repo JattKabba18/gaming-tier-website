@@ -39,7 +39,7 @@ const FOR = [
   [/^call-of-duty.*(black-ops|world-at-war|zombies|vanguard|cold-war)/, 'Class | Fast and loud | Main weapon@cod-guns=AK-47; Attachments=Red dot, extended mag; Second weapon=Pistol; Lethal=Semtex; Tactical=Stun; Perks=Lightweight; Streaks=UAV; Best map@cod-maps=Nuketown', 'Zombies run | Round 50 and counting | Map@zombies=Kino der Toten; First weapon=Wall buy; Weapon to upgrade=Ray Gun; Perks=Juggernog, Speed Cola; Traps or specials=Monkey bombs; Where to train=Theatre stage; Best round=52', AIM],
   [/^call-of-duty/, 'Class | Fast and loud | Main weapon@cod-guns=M4A1; Attachments=Red dot, suppressor; Second weapon=Pistol; Lethal=Frag; Tactical=Flash; Perks=Lightweight; Streaks=UAV; Best map@cod-maps=Shipment', AIM],
   [/^battlefield/, 'Class | Keep the squad alive | Class~Assault,Engineer,Medic,Support,Recon=Medic; Main weapon=Your favourite rifle; Attachments=Red dot, grip; Sidearm=Pistol; Gadgets=Health crate, defibrillator; Grenade=Smoke; Vehicle=Transport helicopter; Best map=Operation Locker', AIM],
-  [/^counter-strike/, 'Weapons and role | Long-range hold | Rifle@cs-guns=AK-47; Pistol@cs-guns=Desert Eagle; Grenades=Smoke, flash, molotov; Role~Entry,AWPer,Lurker,Support,Leader=Entry; Best map@cs-maps=Mirage; Favourite spot=Connector', AIM],
+  [/^counter-strike/, 'Weapons and role | Long-range hold | Rifle@cs-guns/rifle+sniper+smg+shotgun+lmg=AK-47; Pistol@cs-guns/pistol=Desert Eagle; Grenades=Smoke, flash, molotov; Role~Entry,AWPer,Lurker,Support,Leader=Entry; Best map@cs-maps=Mirage; Favourite spot=Connector', AIM],
   [/^valorant/, 'Agent and weapons | Duelist first in | Agent@val-agents=Jett; Main weapon@val-guns=Vandal; Pistol@val-guns=Ghost; Eco round@val-guns=Spectre; Best map@val-maps=Ascent; Abilities=Smoke, then dash', AIM],
   [/^apex-legends/, 'Legend and weapons | Aggressive duo | Legend@apex-legends=Wraith; Main weapon=R-301; Second weapon=Peacekeeper; Attachments=1x sight, purple mag; Teammates@apex-legends=Pathfinder; Best map@apex-maps=World’s Edge; Landing spot=Fragment', AIM],
   [/^overwatch/, 'Hero | My go-to hero | Hero@ow-heroes=Ana; Role~Tank,Damage,Support=Support; Plays well with@ow-heroes=Reinhardt; Struggles against@ow-heroes=Genji; Ultimate use=On the diving tank; Best map=King’s Row; Perks=The two you pick', AIM],
@@ -165,7 +165,10 @@ const FOR = [
 ];
 const FALL = [['Racing', RACE], ['Sport', SPORT], ['Fighting', FIGHT], ['MOBA', 'Hero build | My main | Hero=Your main; Role or lane=Mid; Core items=Your first three; Skill order=Escape first; Plays well with=A tank; Struggles against=Fast divers'], ['Card and board', DECK], ['Music', MUSIC], ['Point-and-click', STORY], ['Visual Novel', STORY], ['Quiz/Trivia', STORY], ['Pinball', PLAT], ['Role-playing', RPG], ['Real-time strategy', PLAN], ['Turn-based strategy', PLAN], ['Hack and slash', GEAR], ['Shooter', SHOOT], ['Platform', PLAT], ['Tactical', SQUAD], ['Simulator', SIM], ['Puzzle', STORY], ['Strategy', PLAN], ['Arcade', PLAT], ['Adventure', GEAR]];
 /* 'Slot@arena=example' becomes {n: 'Slot', eg: 'example', pick: [...]} */
-const names = id => { const a = (window.ARENAS || []).find(a => a[0] === id); return a ? a[5].split('|').map(x => x.split(';')[0]) : [] };
+/* '@cs-guns/pistol' offers only the entries of that kind */
+const names = id => { const [k, only] = id.split('/'), a = window.KITMIXED?.includes(k) ? null : (window.ARENAS || []).find(a => a[0] === k); return a ? a[5].split('|').map(x => x.split(';')).filter(x => !only || only.split('+').some(o => x[2] === o || String(x[1]).toLowerCase() === o)).map(x => x[0]) : [] };
+/* this game's own choices take the place of the general ones, see kitdata.js */
+const fit = (K, slug) => { const d = window.KITDATA?.find(([r]) => r.test(slug)); if (!d) return K; for (const t of d[1].split(/; (?=[A-Z])/)) { const m = /^(.+?)(\+)?(: |=)(.+)$/.exec(t); if (!m) continue; const L = m[3] === ': ' ? m[4].split(/,(?! )/) : null; if (m[2]) K[0].slots.unshift({n: m[1], eg: L[0], pick: L}); for (const k of K) for (const s of k.slots) if (m[1] === 'Perks' && k !== K[0]) continue; /* a class and a zombies run have different perks */ else if (s.n === m[1] || (m[1] === 'Main fighter' && /^(Second pick|Struggles against)$/.test(s.n)) || (m[1] === 'Hero' && /^(Plays well with|Struggles against)$/.test(s.n))) { if (L) s.pick = L; s.eg = L ? L[s.n === m[1] || L.length < 2 ? 0 : 1] : m[4] } } return K };
 const read = t => { const [n, title, s] = t.split(' | '); return {n, title, slots: s.split('; ').map(x => { const [l, eg = ''] = x.split('='), m = /^([^@~]+)(?:@(.+)|~(.+))?$/.exec(l); return {n: m[1], eg, pick: m[2] ? names(m[2]) : m[3] ? m[3].split(',') : []} })} };
 /* g has a game (its slug), genres (names) and maybe themes (names) */
 window.kitsFor = g => {
@@ -176,7 +179,7 @@ window.kitsFor = g => {
     T = [th('Horror') && !story && !puzzle && ['Shooter', 'Adventure', 'Hack and slash'].some(has) ? HORROR : th('Survival') && !story && !puzzle && !has('Shooter') && !has('Strategy') && ['Simulator', 'Adventure'].some(has) ? SURV : f ? f[1] : STORY];
     if (T[0] === SHOOT) T.push(AIM); if (T[0] === GEAR && !th('Action') && !th('Fantasy') && !has('Hack and slash')) T = [STORY];
   }
-  const K = [...new Set([...T, SET])].map(read);
+  const K = fit([...new Set([...T, SET])].map(read), g.game);
   /* games with something to equip say 'loadout', the rest say 'setup' */
 K.word = !/(setup|plan|team|^car|player.*|playbook|garage)$/i.test(K[0].n) && (/(build|kit|loadout|gear|weapons?|class)$/i.test(K[0].n) || K[0].slots.some(s => /weapon|armour|hand$|sword|^gear|^hero|agent|^legend|operator|perk|slot 1|rifle|charms|^suit/i.test(s.n))) ? 'loadout' : 'setup'; return K;
 };
