@@ -33,6 +33,7 @@ const top = document.createElement('div'); top.innerHTML = `<div class="back" ar
   <button class="burger" id="burger" aria-expanded="false" aria-controls="nav" aria-label="Menu">${ICON.burger}</button>
 </div></div></header>`;
 document.body.prepend(...top.childNodes);
+{ const h = document.querySelector('header.top'), f = () => h.classList.toggle('down', scrollY > 12); f(); addEventListener('scroll', f, {passive: true}) }
 const foot = document.createElement('footer'), COLS = {
   Explore: [['All games', 'games.html'], ['Arenas', 'arenas.html'], ['Game quiz', 'arenas.html#quiz'], ['News and esports', 'news.html'], ['Community', 'community.html'], ['My space', 'profile.html']],
   Discover: [['Top rated', 'games.html?sort=rating'], ['New releases', 'games.html?sort=new'], ['Coming soon', 'games.html?show=soon'], ['Game of the year', 'arenas.html#years'], ['World events', 'news.html#events']],
