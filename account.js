@@ -38,6 +38,9 @@ const ready = (async () => {
   const {data} = await sb.auth.getSession(); await who(data.session).catch(() => {});
   sb.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_IN' && s?.user && s.user.id !== me?.id) setTimeout(async () => { await who(s).catch(() => {}); if (me) await moveIn(); tell() }, 0); if (ev === 'SIGNED_OUT' && me) { me = null; tell() } });
   if (me) await moveIn();
+  if (me && !me.mail && /^player\d{4}$/.test(me.name)) { let seen; try { seen = sessionStorage.getItem('ggoat-name'); sessionStorage.setItem('ggoat-name', 1) } catch (e) {} if (!seen) setTimeout(() => A.pickName(), 300) }
+  /* back from Google or Discord without finishing */
+  { const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1)), no = q.get('error') || h.get('error'); if (no && !me) { ['error', 'error_code', 'error_description', 'sb'].forEach(k => q.delete(k)); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '')); toast(no === 'access_denied' && !/expired/i.test(q + h) ? 'Login cancelled.' : 'That login didn’t work. Try again.') } }
   /* back from the link in a "forgot password" email */
   if (new URLSearchParams(location.search).get('reset')) { history.replaceState(null, '', location.pathname); if (me) setTimeout(() => A.newPassword(), 300); else toast('That link has expired, or was opened in a different browser. Ask for a new one.') }
 })().catch(e => { console.error(e) });
@@ -60,7 +63,7 @@ const A = window.ACC = {
   async need() { await ready; if (me) return true; if (cloud && !sb) { toast('Accounts aren’t available right now. Try again soon.'); return false } A.login(); return false },
   async login(mode = 'in') {
     await Promise.race([asked, new Promise(r => setTimeout(r, 1500))]);
-    const P = [['twitch', 'Twitch'], ['google', 'Google'], ['discord', 'Discord']].filter(p => providers[p[0]]), mail = providers.email !== false, up = mode === 'up', page = location.href.split(/[?#]/)[0] + (/[?&](g|u|list)=/.test(location.search) ? location.search : '');
+    const P = [['google', 'Google'], ['discord', 'Discord'], ['twitch', 'Twitch']].filter(p => providers[p[0]]), mail = providers.email !== false, up = mode === 'up', page = location.href.split(/[?#]/)[0] + (/[?&](g|u|list)=/.test(location.search) ? location.search : '');
     const d = sheet(up ? 'Create your account' : 'Log in', `<p class="soft">${up ? 'Free, and it only takes a minute. What you’ve saved on this device comes with you.' : 'Welcome back. Your games are where you left them.'}</p>${P.map(p => `<button class="btn" data-with="${p[0]}">Continue with ${p[1]}</button>`).join('')}
     ${mail ? `${P.length ? '<p class="soft" style="text-align:center">or use your email</p>' : ''}<form style="display:grid;gap:14px" novalidate>${up ? '<label class="f">Username<input class="field" name="username" autocomplete="nickname" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="3 to 20 letters, numbers or _"></label>' : ''}<label class="f">Email<input class="field" name="email" type="email" autocomplete="${up ? 'email' : 'username'}"></label>${pass('Password', up)}<p class="err" role="alert"></p><button class="btn main">${up ? 'Create account' : 'Log in'}</button></form>
     ${up ? '<p class="soft" style="font-size:14px">By creating an account you agree to the <a href="terms.html">terms</a>. The <a href="privacy.html">privacy policy</a> says what is saved.</p>' : providers.confirm ? '<p><button class="link" data-forgot>Forgot your password?</button></p>' : ''}
@@ -93,6 +96,12 @@ const A = window.ACC = {
   newPassword() {
     const d = sheet('Choose a new password', `<form style="display:grid;gap:14px" novalidate>${pass('New password', true)}<p class="err" role="alert"></p><button class="btn main">Save password</button></form>`, '440px'), f = $('form', d); eye(d);
     f.onsubmit = async e => { e.preventDefault(); const er = $('.err', f), b = $('.btn.main', f); if (f.password.value.length < 8) return void (er.textContent = 'Use at least 8 characters for your password.'); b.disabled = true; const {error} = await sb.auth.updateUser({password: f.password.value}); if (error) { er.textContent = plain(error); b.disabled = false } else { d.close(); toast('Password saved.') } };
+    $('input', d).focus();
+  },
+  /* Google and Discord don't give us a username, so a new player gets a stand-in like player4821 until they pick one */
+  pickName() {
+    const d = sheet('Choose your username', `<p class="soft">You’re logged in. This is the name people will see on your reviews and profile. You can change it later.</p><form style="display:grid;gap:14px" novalidate><label class="f">Username<input class="field" name="n" autocomplete="nickname" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="3 to 20 letters, numbers or _"></label><p class="err" role="alert"></p><button class="btn main">Save username</button></form>`, '440px'), f = $('form', d);
+    f.onsubmit = async e => { e.preventDefault(); const b = $('.btn.main', f); b.disabled = true; try { await A.rename(f.n.value.trim()); d.close(); toast('Welcome, ' + me.name + '!'); if (document.body.dataset.page === 'profile') location.reload() } catch (x) { $('.err', f).textContent = x.message; b.disabled = false } };
     $('input', d).focus();
   },
   async logout() { await sb?.auth.signOut(); me = null; tell() },
