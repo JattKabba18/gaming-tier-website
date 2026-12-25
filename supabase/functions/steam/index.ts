@@ -2,7 +2,7 @@
 // Supabase > Edge Functions > Secrets > STEAM_API_KEY. People sign in on Steam's own page, so their password never reaches us.
 // @ts-nocheck
 // the only addresses this answers: the site's own, and the GitHub one it started on
-const SITES = ['https://kaatia.com/', 'https://sidhucoding.github.io/gaming-tier-website/'];
+const SITES = ['https://kaatia.com/', 'https://sidhucoding.github.io/kaatia/'];
 const OPENID = 'https://steamcommunity.com/openid/login', API = 'https://api.steampowered.com/';
 const DB = Deno.env.get('SUPABASE_URL');
 const named = (list, old) => { try { const k = JSON.parse(Deno.env.get(list) || '{}'); if (k.default) return k.default } catch { /* older projects */ } return Deno.env.get(old) || '' };

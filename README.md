@@ -2,7 +2,7 @@
 
 Pick the greatest game of all time, two at a time, then browse a library of about 10,000 games with a page for each one, reviews, loadouts and personal game lists.
 
-Address: https://kaatia.com (first published at https://sidhucoding.github.io/gaming-tier-website/, which forwards there once the domain is connected)
+Address: https://kaatia.com (first published at https://sidhucoding.github.io/kaatia/, which forwards there once the domain is connected)
 
 Every change on the `main` branch publishes the site again. It also publishes itself every Monday to pick up new games, scores and covers, and every hour to refresh the headlines, streams and schedules on the News and esports page. Tournaments, shows and famous players are lists in `calendar.js`; add a line when something new is announced.
 
@@ -29,7 +29,7 @@ Accounts run on the Supabase project `ggoat` (free plan, Canada). `supabase/sche
 
 Settings only you can change, at https://supabase.com/dashboard:
 
-1. **Authentication > URL Configuration.** Set **Site URL** to `https://kaatia.com/` and add `https://kaatia.com/**` under **Redirect URLs**. Keep `https://sidhucoding.github.io/gaming-tier-website/**` there until the domain works.
+1. **Authentication > URL Configuration.** Set **Site URL** to `https://kaatia.com/` and add `https://kaatia.com/**` under **Redirect URLs**. Keep `https://sidhucoding.github.io/kaatia/**` there until the domain works.
 2. **Authentication > Sign In / Providers > Email.** Supabase's built-in email only reaches your own team, so with **Confirm email** on, nobody else can finish signing up. Either:
    - turn **Confirm email** off. Anyone can sign up right away, but people can use an address they don't own, and a forgotten password can't be reset; or
    - keep it on and connect an email service under **Authentication > Emails > SMTP Settings**. The site then shows "Forgot your password?" by itself.
