@@ -69,7 +69,7 @@ const A = window.ACC = {
     ${up ? '<p class="soft" style="font-size:14px">By creating an account you agree to the <a href="terms.html">terms</a>. The <a href="privacy.html">privacy policy</a> says what is saved.</p>' : providers.confirm ? '<p><button class="link" data-forgot>Forgot your password?</button></p>' : ''}
     <p>${up ? 'Already have an account?' : 'New here?'} <button class="link" data-swap>${up ? 'Log in' : 'Create an account'}</button></p>` : ''}`, '460px');
     d.onclick = async e => {
-      const w = e.target.closest('[data-with]')?.dataset.with; if (w) { const {error} = await sb.auth.signInWithOAuth({provider: w, options: {redirectTo: page}}); if (error) toast(error.message) }
+      const w = e.target.closest('[data-with]')?.dataset.with; if (w === 'google' && C.googleId) return A.googleStart(page); if (w) { const {error} = await sb.auth.signInWithOAuth({provider: w, options: {redirectTo: page}}); if (error) toast(error.message) }
       if (e.target.closest('[data-swap]')) A.login(up ? 'in' : 'up'); if (e.target.closest('[data-forgot]')) A.forgot($('[name=email]', d)?.value);
     };
     const f = $('form', d); eye(d); if (f) f.onsubmit = async e => {
@@ -97,6 +97,24 @@ const A = window.ACC = {
     const d = sheet('Choose a new password', `<form style="display:grid;gap:14px" novalidate>${pass('New password', true)}<p class="err" role="alert"></p><button class="btn main">Save password</button></form>`, '440px'), f = $('form', d); eye(d);
     f.onsubmit = async e => { e.preventDefault(); const er = $('.err', f), b = $('.btn.main', f); if (f.password.value.length < 8) return void (er.textContent = 'Use at least 8 characters for your password.'); b.disabled = true; const {error} = await sb.auth.updateUser({password: f.password.value}); if (error) { er.textContent = plain(error); b.disabled = false } else { d.close(); toast('Password saved.') } };
     $('input', d).focus();
+  },
+  /* Google login through login.html. Google signs a short-lived token for this one login (nonce), and state proves the login began here */
+  async googleStart(page) {
+    const rnd = () => [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, '0')).join(''), state = rnd(), nonce = rnd();
+    const sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce)))].map(x => x.toString(16).padStart(2, '0')).join('');
+    try { sessionStorage.setItem('ggoat-google', JSON.stringify({state, nonce, page})) } catch (e) { return toast('Your browser is blocking storage, which logging in needs.') }
+    location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({client_id: C.googleId, redirect_uri: new URL('login.html', location.href).href, response_type: 'id_token', scope: 'openid email profile', state, nonce: sum, prompt: 'select_account'});
+  },
+  async googleFinish(text) {
+    const q = new URLSearchParams(text), home = new URL('./', location.href).href; let s = {};
+    try { s = JSON.parse(sessionStorage.getItem('ggoat-google')) || {}; sessionStorage.removeItem('ggoat-google') } catch (e) {}
+    const to = String(s.page || '').startsWith(home) ? s.page : home, fail = why => location.replace(to + (to.includes('?') ? '&' : '?') + 'error=' + why);
+    await ready; if (!sb) return location.replace(home);
+    if (!s.state || q.get('state') !== s.state || !q.get('id_token')) return me ? location.replace(to) : fail(q.get('error') === 'access_denied' ? 'access_denied' : 'login');
+    const {data, error} = await sb.auth.signInWithIdToken({provider: 'google', token: q.get('id_token'), nonce: s.nonce});
+    if (error) { console.error(error.message); return fail('login') }
+    for (let i = 0; i < 50 && me?.id !== data.user?.id; i++) await new Promise(r => setTimeout(r, 100));
+    location.replace(to);
   },
   /* Google and Discord don't give us a username, so a new player gets a stand-in like player4821 until they pick one */
   pickName() {
