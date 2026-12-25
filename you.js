@@ -12,12 +12,12 @@ let run = 0;
 async function draw() {
   const me = ++run; await ACC.ready; const u = ACC.user; $('#you').classList.toggle('in', !!u && !u.device);
   if (!u || u.device) { if (me === run) { box.innerHTML = u ? sample().replace(/<button class="btn main" data-join.*$/, '<a class="btn main" href="profile.html">Open my space</a></div>') : sample(); fill(box) } return }
-  const [shelf, reviews, champs, steam] = await Promise.all([ACC.shelf(), ACC.reviews({user: u.id, limit: 300}), ACC.champions(), ACC.steam().catch(() => null)]); if (me !== run) return;
+  const [shelf, reviews, champs, steam] = await Promise.all([ACC.shelf(), ACC.reviews({user: u.id, limit: 300}), ACC.champions(), ACC.steam().catch(() => null)]); if (me !== run) return; const go = $('#steam .btn'); if (steam && go.dataset.join) go.outerHTML = '<a class="btn main" href="profile.html#steam">See my Steam games</a>';
   const C = Object.entries(champs || {}).filter(([a, k]) => ARENA.byId[a]?.by[k]).reverse(), P = shelf.filter(g => g.status === 'playing');
   box.innerHTML = face({name: u.name, sub: 'Your player card', stats: [[shelf.length.toLocaleString(), shelf.length === 1 ? 'game' : 'games'], steam ? [STEAM.hours(steam.minutes), 'hours on Steam'] : [C.length, C.length === 1 ? 'champion' : 'champions'], [reviews.length, reviews.length === 1 ? 'review' : 'reviews']],
     crowns: C.slice(0, 4).map(([a, k]) => ({html: ARENA.art(ARENA.byId[a].by[k], 1), t: ARENA.byId[a].q})), open: ['gta', 'all-time', 'protagonists', 'genre-s', 'cod', 'consoles', 'villains', 'genre-r'].filter(i => ARENA.byId[i] && !champs?.[i]).slice(0, Math.max(0, 4 - C.length)).map(i => ARENA.byId[i]), now: P.slice(0, 2).map(g => ({html: `<img src="${igdb(g.cover)}" alt="">`, n: g.name})),
     foot: `<a class="btn main" href="profile.html">Open my profile</a>${steam ? '' : '<button class="btn" data-join="steam">Connect Steam</button>'}`});
 }
 $('#you').addEventListener('click', async e => { const b = e.target.closest('[data-join]'); if (!b) return; await ACC.ready; const k = b.dataset.join; if (k === 'steam' && ACC.user && !ACC.user.device) return STEAM.connect(b); if (ACC.user) return void (location.href = 'profile.html' + (k === 'steam' ? '#steam' : '')); ACC.login(k === 'in' ? 'in' : 'up') });
-$('.you2 .pad').innerHTML = STEAM.PAD; fill($('.you2')); ACC.on(() => draw().catch(() => {})); draw().catch(() => { box.innerHTML = sample(); fill(box) });
+$('#flow .fs').innerHTML = STEAM.LOGO; $('#steam [data-join]').insertAdjacentHTML('afterbegin', STEAM.LOGO); fill($('.you2')); ACC.on(() => draw().catch(() => {})); draw().catch(() => { box.innerHTML = sample(); fill(box) });
 }
