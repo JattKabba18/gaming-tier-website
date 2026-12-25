@@ -13,6 +13,9 @@ let ixP; const index = async () => { const lib = await library(); return ixP ??=
 /* two games can share a name (a remake, say): old consoles get the oldest, the rest the newest that is out */
 const byName = (ix, x) => { if (/^~/.test(x.name)) return null; for (const n of x.p === 'retro' ? x.name.split(' | ') : [x.name]) { const L = ix.get(same(n)); if (L) return x.p === 'retro' || x.kind === 'Xbox 360' ? L[0] : L.filter(g => g.t && g.t * 1000 < Date.now()).at(-1) || L.at(-1) } return null };
 
+/* the library can hold a game and its re-release under one name. Within ten years of each other they count as one game, the best known; a later remake stays apart */
+const canon = (ix, g) => g && (ix.get(same(g.n)) || []).filter(x => x.t && g.t && Math.abs(x.t - g.t) < 10 * 31557600).sort((a, b) => b.v - a.v)[0] || g;
+
 const P = window.PLAT = {NAME, SHORT, TAGS,
   async load(user) { const [steam, links, hours, tags] = await Promise.all([ACC.steam(user).catch(() => null), ACC.links(user).catch(() => []), ACC.hours(user).catch(() => []), ACC.tags(user).catch(() => ({}))]); return {steam, xbox: links.find(l => l.platform === 'xbox'), retro: links.find(l => l.platform === 'retro'), hours, tags} },
   any: S => !!(S && (S.steam?.games?.length || S.xbox?.games?.length || S.retro?.games?.length || S.hours?.length)),
@@ -20,14 +23,14 @@ const P = window.PLAT = {NAME, SHORT, TAGS,
   async merge(S) {
     if (S.all) return S.all;
     const [map, lib, ix] = await Promise.all([STEAM.ids(), library(), index()]), M = new Map();
-    const put = (x, g) => {
+    const put = (x, g) => { g = canon(ix, g);
       const key = g ? g.s : 'x:' + (/^~/.test(x.name) ? x.name : same(x.name) || x.name); let e = M.get(key); if (!e) M.set(key, e = {key, slug: g?.s, name: g?.n || x.name, cover: g?.c, app: x.app, from: []}); e.app ??= x.app;
       const was = e.from.find(f => f.p === x.p); if (!was) return void e.from.push(x); if (x.typed && !was.typed) return; /* what the platform says counts, not what was typed in */
       for (const k of ['minutes', 'recent', 'earned', 'possible']) if (x[k] !== null) was[k] = (was[k] || 0) + x[k]; if (x.last > (was.last || '')) was.last = x.last;
     };
     for (const g of S.steam?.games || []) { const x = {p: 'steam', app: g[0], name: g[1], minutes: g[2], recent: g[3], earned: null, possible: null, last: ''}; put(x, lib.by.get(map[g[0]]) || byName(ix, x)) }
     for (const p of ['xbox', 'retro']) for (const g of S[p]?.games || []) { const x = {p, name: String(g[1]), minutes: g[2], recent: g[3], earned: g[4], possible: g[5], last: g[6] || '', kind: g[7] || ''}; put(x, byName(ix, x)) }
-    for (const h of S.hours || []) put({p: h.platform, name: h.name, minutes: h.minutes, recent: null, earned: null, possible: null, last: '', typed: 1}, lib.by.get(h.game) || {s: h.game, n: h.name, c: h.cover});
+    for (const h of S.hours || []) put({p: h.platform, name: h.name, minutes: h.minutes, recent: null, earned: null, possible: null, last: '', typed: 1}, lib.by.get(h.game) || {s: h.game, n: h.name, c: h.cover, t: 0});
     const A = [...M.values()]; for (const e of A) { e.minutes = sum(e.from, 'minutes'); e.earned = sum(e.from, 'earned'); e.last = e.from.map(f => f.last || '').sort().at(-1) } A.sort((a, b) => b.minutes - a.minutes || b.earned - a.earned || (a.name < b.name ? -1 : 1)); return S.all = A;
   },
   chip: f => `<i class="pf ${f.p}">${SHORT[f.p]}${f.minutes ? ' ' + STEAM.hours(f.minutes) + ' h' : f.earned ? ` ${f.earned}${f.possible ? '/' + f.possible : ''}` : ''}</i>`,
@@ -100,7 +103,7 @@ const P = window.PLAT = {NAME, SHORT, TAGS,
   /* a game's page: your own numbers for it from every platform, and how many people are playing on Steam */
   async onGame(box, s, G) {
     const me = P.run = (P.run || 0) + 1, u = ACC.user; if (!ACC.cloud || !u) { box.hidden = true; return }
-    const S = await P.load(), map = await STEAM.ids(), E = P.any(S) ? (await P.merge(S).catch(() => [])).find(e => e.slug === s) : null, mineApps = (S.steam?.games || []).filter(g => map[g[0]] === s || g[0] === E?.app).map(g => g[0]);
+    const S = await P.load(), map = await STEAM.ids(), E = P.any(S) ? await P.merge(S).then(async L => { const lib = await library(), k = canon(await index(), lib.by.get(s))?.s || s; return L.find(e => e.slug === k) }).catch(() => null) : null, mineApps = (S.steam?.games || []).filter(g => map[g[0]] === s || g[0] === E?.app).map(g => g[0]);
     const apps = [...new Set([...mineApps, ...(G.buy || []).map(x => +/store\.steampowered\.com\/app\/(\d+)/.exec(x[1])?.[1]).filter(Boolean), ...Object.keys(map).filter(k => map[k] === s).map(Number)])].slice(0, 4);
     const show = live => {
       if (me !== P.run) return; const F = E ? E.from.map(f => f.p === 'steam' && live?.possible ? {...f, earned: live.earned, possible: live.possible} : f) : []; if (!F.length && !live?.playing) { box.hidden = true; return }
