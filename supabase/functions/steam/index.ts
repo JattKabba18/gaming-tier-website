@@ -4,6 +4,9 @@
 // the only addresses this answers: the site's own, and the GitHub one it started on
 const SITES = ['https://kaatia.com/', 'https://sidhucoding.github.io/kaatia/'];
 const OPENID = 'https://steamcommunity.com/openid/login', API = 'https://api.steampowered.com/';
+// a Steam key is 32 letters and digits. Spaces, quotes or a line break picked up while pasting are dropped
+const KEY = /(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])/i.exec(Deno.env.get('STEAM_API_KEY') || '')?.[0] || '';
+if (!KEY) console.error('STEAM_API_KEY', Deno.env.get('STEAM_API_KEY') ? 'is saved, but it is not a Steam key (32 letters and digits)' : 'is missing');
 const DB = Deno.env.get('SUPABASE_URL');
 const named = (list, old) => { try { const k = JSON.parse(Deno.env.get(list) || '{}'); if (k.default) return k.default } catch { /* older projects */ } return Deno.env.get(old) || '' };
 const PUBLIC = named('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY'), SECRET = named('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY');
@@ -16,8 +19,10 @@ const db = async (path, init = {}) => {
   const t = await r.text(); return t ? JSON.parse(t) : null;
 };
 const steam = async (path, q) => {
-  const r = await fetch(`${API}${path}/?${new URLSearchParams({key: Deno.env.get('STEAM_API_KEY'), format: 'json', ...q})}`, {signal: AbortSignal.timeout(12000)});
-  if (!r.ok) throw new Say(r.status === 429 ? 'Steam is busy. Try again in a few minutes.' : 'Steam didn’t answer. Try again in a moment.', 502); // never log the address: it holds the key
+  const r = await fetch(`${API}${path}/?${new URLSearchParams({key: KEY, format: 'json', ...q})}`, {signal: AbortSignal.timeout(12000)});
+  if (!r.ok) console.error('Steam answered', r.status, 'to', path); // never log the address: it holds the key
+  if (r.status === 401 || r.status === 403) throw Object.assign(new Say('Steam didn’t accept KaaTia’s key. The site’s owner needs to save a new one.', 502), {refused: true});
+  if (!r.ok) throw new Say(r.status === 429 ? 'Steam is busy. Try again in a few minutes.' : 'Steam didn’t answer. Try again in a moment.', 502);
   const o = await r.json(); return o.response || o;
 };
 /* a fair share each: at most n of this kind of question an hour */
@@ -60,7 +65,7 @@ async function proven(p, state) {
   return id;
 }
 async function read(id) {
-  const [who, own, lvl] = await Promise.all([steam('ISteamUser/GetPlayerSummaries/v2', {steamids: id}), steam('IPlayerService/GetOwnedGames/v1', {steamid: id, include_appinfo: '1', include_played_free_games: '1'}), steam('IPlayerService/GetSteamLevel/v1', {steamid: id}).catch(() => ({}))]);
+  const [who, own, lvl] = await Promise.all([steam('ISteamUser/GetPlayerSummaries/v2', {steamids: id}), steam('IPlayerService/GetOwnedGames/v1', {steamid: id, include_appinfo: '1', include_played_free_games: '1'}).catch(e => { if (e.refused) return {}; throw e }), steam('IPlayerService/GetSteamLevel/v1', {steamid: id}).catch(() => ({}))]);
   const p = who.players?.[0] || {}, L = (own.games || []).filter(g => g.appid && g.name).sort((a, b) => b.playtime_forever - a.playtime_forever), sum = k => L.reduce((t, g) => t + (g[k] || 0), 0);
   return {steam_id: id, name: String(p.personaname || 'Steam player').slice(0, 64), avatar: /^https:\/\/avatars\.[\w.]+\/[\w./-]+$/.test(p.avatarfull || '') ? p.avatarfull : '', level: Number.isInteger(lvl.player_level) ? lvl.player_level : null,
     total: L.length, minutes: sum('playtime_forever'), recent: sum('playtime_2weeks'), hidden: !own.games, synced: new Date().toISOString(),
@@ -74,7 +79,7 @@ Deno.serve(async req => {
   try {
     if (req.method !== 'POST') throw new Say('Not found', 404);
     const user = await caller(req), {action, state = '', params, apps} = await req.json().catch(() => ({}));
-    if (!Deno.env.get('STEAM_API_KEY')) throw new Say('Connecting Steam isn’t switched on yet. Check back soon.', 503);
+    if (!KEY) throw new Say('KaaTia’s Steam key is missing or incomplete. The site’s owner needs to save it again.', 503);
     if (action === 'start') {
       if (!/^[\w-]{20,60}$/.test(state)) throw new Say('Try connecting again.');
       const NS = 'http://specs.openid.net/auth/2.0', pick = NS + '/identifier_select';

@@ -1,7 +1,7 @@
 {
 const Q = new URLSearchParams(location.search), who = Q.get('u'), one = Q.get('list'), M = $('#me');
 const NAMES = {playing: 'Playing', played: 'Played', want: 'Wishlist', dropped: 'Dropped'}, many = (n, a, b) => `<span><b>${n}</b> ${n === 1 ? a : b}</span>`;
-const HAVE = ['games', 'lists', 'loadouts', 'reviews', 'champions', 'played', 'steam', 'xbox', 'retro', 'connect'], hash = () => { const h = location.hash.slice(1); return HAVE.includes(h) ? h : '' };
+const HAVE = ['games', 'lists', 'loadouts', 'reviews', 'champions', 'played', 'steam', 'xbox', 'connect'], hash = () => { const h = location.hash.slice(1); return HAVE.includes(h) ? h : '' };
 let tab = hash() || (one ? 'lists' : 'games'), st = '', P, mine, D = {}, S = {}, run = 0;
 const I = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const PIC = {games: '<path d="M7 7h10a5 5 0 0 1 5 5.500c0 4-2.500 5-4 3.500L16 14H8l-2 2c-1.500 1.500-4 .5-4-3.500A5 5 0 0 1 7 7Z"/><path d="M8 9.500v3M6.500 11h3M16 11h.01"/>', lists: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>', loadouts: '<path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 13 9 5 9-5"/>', reviews: '<path d="m12 3 2.700 5.700 6.300.8-4.600 4.300 1.200 6.200-5.600-3-5.600 3 1.200-6.200L3 9.500l6.300-.8Z"/>', champions: '<path d="M4 17 3 7l5 4 4-6 4 6 5-4-1 10ZM5 20h14"/>', played: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', plat: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/>', connect: '<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>', name: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>', pw: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', out: '<path d="M14 4h5v16h-5M4 12h11M11 8l4 4-4 4"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>', talk: '<path d="M4 5h16v11H9l-5 4Z"/>', shield: '<path d="M12 3 4 6v6c0 5 4 8 8 9 4-1 8-4 8-9V6Z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', down: '<path d="m6 9 6 6 6-6"/>'};
@@ -20,7 +20,7 @@ async function load() {
 /* the panel on the left: every link and button, in groups */
 function groups() {
   const n = k => D[k === 'champions' ? 'champs' : k === 'games' ? 'shelf' : k].length, cloud = ACC.cloud, sec = (k, t, i, c) => ({k, t, i: i || k, c});
-  const plat = !cloud ? [] : [...(mine || PLAT.any(S) ? [sec('played', 'All platforms')] : []), ...['steam', 'xbox', 'retro'].filter(p => S[p]).map(p => sec(p, PLAT.NAME[p], 'plat', S[p].total)), ...(mine || Object.keys(S.tags).length ? [sec('connect', mine ? 'Connections' : 'Find them on')] : [])];
+  const plat = !cloud ? [] : [...(mine || PLAT.any(S) ? [sec('played', 'All platforms')] : []), ...['steam', 'xbox'].filter(p => S[p]).map(p => sec(p, PLAT.NAME[p], 'plat', S[p].total)), ...(mine || Object.keys(S.tags).length ? [sec('connect', mine ? 'Connections' : 'Find them on')] : [])];
   const G = [['Library', [sec('games', 'Games', 0, n('games')), sec('lists', 'Lists', 0, n('lists'))]], [mine ? 'Your posts' : 'Posts', [sec('loadouts', 'Loadouts', 0, n('loadouts')), sec('reviews', 'Reviews', 0, n('reviews')), sec('champions', 'Champions', 0, n('champions'))]], ['Platforms', plat]];
   if (mine && cloud) G.push(['Account', [{id: 'name', t: 'Change username', i: 'name'}, ...(ACC.user.mail ? [{id: 'pw', t: 'Change password', i: 'pw'}] : []), {id: 'out', t: 'Log out', i: 'out'}]]);
   if (mine) G.push(['Help', [...(CONFIG.contact ? [{href: 'mailto:' + CONFIG.contact, t: 'Email support', i: 'mail'}] : []), {href: 'feedback.html', t: 'Send feedback', i: 'talk'}, {href: 'privacy.html', t: 'Privacy', i: 'shield'}]]);
@@ -29,8 +29,8 @@ function groups() {
 const TITLE = () => Object.fromEntries(groups().flatMap(g => g[1]).filter(x => x.k).map(x => [x.k, x.t]));
 const face = () => { const t = PLAT.any(S) ? [S.steam, S.xbox].reduce((a, l) => a + (l?.minutes || 0), 0) + S.hours.filter(h => !S[h.platform]).reduce((a, h) => a + h.minutes, 0) : 0; return `${avatar(P.username)}<div><h1>${mine && ACC.user.device ? 'My games' : esc(P.username)}</h1><p class="stat">${many(D.shelf.length, 'game', 'games')}${t ? `<span><b>${STEAM.hours(t)}</b> hours</span>` : ''}</p></div>` };
 function draw() {
-  document.title = `${mine ? 'My games' : P.username} | KaaTia`; const T = TITLE(); if (!T[tab] && !(mine && ACC.cloud && ['steam', 'xbox', 'retro'].includes(tab))) tab = 'games';
-  M.innerHTML = `<div class="prof"><aside class="pside glass"><div class="id">${face()}</div><button class="btn" id="pmenu" aria-expanded="false" aria-controls="pnav"><span>${T[tab] || PLAT.NAME[tab]}</span>${I(PIC.down)}</button><nav id="pnav" aria-label="Profile">${groups().map(([t, L]) => `<div><h2>${t}</h2>${L.map(x => x.href ? `<a href="${esc(x.href)}">${I(PIC[x.i])}<span>${x.t}</span></a>` : `<button ${x.k ? `data-tab="${x.k}" ${x.k === tab ? 'aria-current="true"' : ''}` : `id="${x.id}"`}>${x.k === 'steam' ? STEAM.LOGO : I(PIC[x.i])}<span>${x.t}</span>${x.c ? `<i>${x.c.toLocaleString()}</i>` : ''}</button>`).join('')}</div>`).join('')}${mine && ACC.cloud ? `<button class="btn danger" id="gone">${I(PIC.bin)}Delete account</button>` : ''}</nav></aside>
+  document.title = `${mine ? 'My games' : P.username} | KaaTia`; const T = TITLE(); if (!T[tab] && !(mine && ACC.cloud && ['steam', 'xbox'].includes(tab))) tab = 'games';
+  M.innerHTML = `<div class="prof"><aside class="pside glass"><div class="id">${face()}</div><button class="btn" id="pmenu" aria-expanded="false" aria-controls="pnav"><span>${T[tab] || PLAT.NAME[tab]}</span>${I(PIC.down)}</button><nav id="pnav" aria-label="Profile">${groups().map(([t, L]) => `<div><h2>${t}</h2>${L.map(x => x.href ? `<a href="${esc(x.href)}">${I(PIC[x.i])}<span>${x.t}</span></a>` : `<button ${x.k ? `data-tab="${x.k}" ${x.k === tab ? 'aria-current="true"' : ''}` : `id="${x.id}"`}>${PLAT.logo(x.k) || I(PIC[x.i])}<span>${x.t}</span>${x.c ? `<i>${x.c.toLocaleString()}</i>` : ''}</button>`).join('')}</div>`).join('')}${mine && ACC.cloud ? `<button class="btn danger" id="gone">${I(PIC.bin)}Delete account</button>` : ''}</nav></aside>
   <div class="pmain">${mine ? SOCIAL.note() : ''}<h2 id="sec" tabindex="-1"></h2><div id="body"></div></div></div>`;
   const m = $('#pmenu'); m.onclick = () => m.setAttribute('aria-expanded', $('.pside').classList.toggle('open'));
   if (mine && ACC.cloud) { $('#out').onclick = () => ACC.logout(); if ($('#pw')) $('#pw').onclick = () => ACC.newPassword(); $('#name').onclick = () => ACC.newName(); $('#gone').onclick = gone }
@@ -48,7 +48,7 @@ function body() {
   $('#sec').textContent = one && tab === 'lists' ? '' : TITLE()[tab] || PLAT.NAME[tab]; $('#pmenu span').textContent = TITLE()[tab] || PLAT.NAME[tab];
   if (tab === 'steam' && ACC.cloud) STEAM.draw(B, D.steam, mine);
   else if (tab === 'played') PLAT.draw(B, S, mine);
-  else if (tab === 'xbox' || tab === 'retro') PLAT.draw(B, S, mine, tab);
+  else if (tab === 'xbox') PLAT.draw(B, S, mine, tab);
   else if (tab === 'connect') PLAT.connect(B, S, mine);
   else if (tab === 'games') {
     const L = D.shelf.filter(g => !st || g.status === st), n = k => D.shelf.filter(g => g.status === k).length;
