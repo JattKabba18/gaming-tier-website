@@ -140,3 +140,5 @@ select.field option[value="-"]{margin-top:17px;overflow:visible;position:relativ
 /* a phone held sideways: the header scrolls away instead of covering a quarter of the screen */
 @media(max-height:520px) and (orientation:landscape){header.top{position:relative}html{scroll-padding-top:14px}.arp .sec,.now section{scroll-margin-top:0}}
 .pw{position:relative;display:block}.pw .field{padding-right:52px}.pw button{position:absolute;right:3px;top:3px;width:44px;height:40px;display:grid;place-items:center;border-radius:10px;color:var(--soft)}.pw svg{width:21px}.pw button:hover{color:var(--ink)}.pw [aria-pressed=true]{color:var(--gold)}
+/* each login button keeps its own company's colours */
+[data-with] img{width:20px;height:20px;object-fit:contain;flex:none}[data-with=google]{background:#fff;border-color:#747775;color:#1f1f1f}[data-with=google]:hover{background:#eef1f5}[data-with=discord]{background:#5865f2;border-color:transparent;color:#fff}[data-with=discord]:hover{background:#4752c4}

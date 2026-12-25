@@ -25,7 +25,7 @@ jobs:
       - name: Collect the site files
         run: |
           mkdir _site
-          cp -r ./*.html ./*.css ./*.js icon.svg fonts photos players vendor _site/
+          cp -r ./*.html ./*.css ./*.js icon.svg fonts icons photos players vendor _site/
           if [ -f CNAME ]; then cp CNAME _site/; fi
       - name: Fetch the last game library
         id: last
