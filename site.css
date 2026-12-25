@@ -120,7 +120,7 @@ footer{margin-top:clamp(60px,8vw,120px);padding-block:clamp(34px,4vw,60px) 26px;
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 .ten{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}.ten input{position:absolute;opacity:0}.ten span{display:grid;place-items:center;min-height:46px;border-radius:11px;background:var(--well);border:1px solid var(--line);font-weight:700;cursor:pointer}.ten span:hover{border-color:var(--gold)}.ten input:checked+span{background:var(--gold);color:#2a1f1c}.ten input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}.ten label{position:relative}
 .lr{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) 44px;gap:8px;align-items:center}
-@media(max-width:520px){.ten{grid-template-columns:repeat(5,1fr)}.lr{grid-template-columns:minmax(0,1fr) 44px}.lr input:nth-child(2){grid-column:1}.lr .x{grid-column:2;grid-row:1}}
+@media(max-width:520px){.ten{grid-template-columns:repeat(5,1fr)}.lr{grid-template-columns:minmax(0,1fr) 44px}.lr{gap:2px 8px;padding-bottom:8px}.lr input:nth-child(1){min-height:44px;padding:4px 2px;background:none;border-color:transparent;font-weight:650}.lr input:nth-child(1):focus{padding-inline:12px}.lr input:nth-child(2){grid-column:1/-1}.lr .x{grid-column:2;grid-row:1;background:none}}
 summary,select,label:has(input[type=radio],input[type=checkbox]),[role=button]{cursor:pointer}
 @media(max-width:1080px){.menu a{white-space:normal}.menu.two2{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* choice lists drawn in the site's own style. Browsers without this keep their built-in list */
@@ -149,3 +149,4 @@ select.field option[value="-"]{margin-top:17px;overflow:visible;position:relativ
 [data-with] img{width:20px;height:20px;object-fit:contain;flex:none}[data-with=google]{background:#fff;border-color:#747775;color:#1f1f1f}[data-with=google]:hover{background:#eef1f5}[data-with=discord]{background:#5865f2;border-color:transparent;color:#fff}[data-with=discord]:hover{background:#4752c4}
 /* not scrolled to yet, see reveal.js */
 .unseen{opacity:0!important}
+.kinds{display:flex;flex-wrap:wrap;gap:8px}.kinds [aria-pressed=true]{background:var(--sea);color:#16292b;border-color:transparent}.lr input::placeholder{opacity:.8}
