@@ -124,7 +124,10 @@ function showYear() {
   const a = byId['year-' + year], top = a.items.slice(0, 7), c = S.champs[a.id];
   $$('#yrs button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.year === year));
   $('#yp').innerHTML = `<div class="yh"><b>${year}</b><div><h3>${a.items.length} games in the running</h3><p class="soft">${c && a.by[c] ? `You crowned ${esc(a.by[c].n)}.` : 'Which one deserves the crown?'}</p></div><button class="btn main" data-arena="${a.id}">${c ? 'Pick again' : 'Pick my winner'}</button></div>
-  <ul class="yc">${top.map((i, n) => `<li style="animation-delay:${n * 35}ms">${i.open ? `<a href="${gameUrl(i.open)}">` : '<span>'}${art(i, 1)}<small>${esc(i.n)}</small>${i.open ? '</a>' : '</span>'}</li>`).join('')}</ul>${a.items.length > 7 ? `<p class="soft" style="margin-top:14px">Also in: ${a.items.slice(7).map(i => esc(i.n)).join(', ')}.</p>` : ''}`;
+  <ul class="yc">${top.map((i, n) => `<li style="animation-delay:${n * 35}ms">${i.open ? `<a href="${gameUrl(i.open)}">` : '<span>'}${art(i, 1)}<small>${esc(i.n)}</small>${i.open ? '</a>' : '</span>'}</li>`).join('')}</ul>${a.items.length > 4 ? `<div class="also"${a.items.length > 7 ? '' : ' data-few'}><p class="soft" id="alsot">Also in: ${a.items.slice(4).map((i, n, L) => `<span${n < 3 ? ' class="s4"' : ''}>${esc(i.n)}${n < L.length - 1 ? ', ' : '.'}</span>`).join('')}</p><button class="more" id="also" aria-expanded="false" aria-controls="alsot" hidden>View more</button></div>` : ''}`;
+  const t = $('#alsot'), b = $('#also'); if (!t) return;
+  b.onclick = () => { const o = t.classList.toggle('open'); b.textContent = o ? 'View less' : 'View more'; b.setAttribute('aria-expanded', o) };
+  new ResizeObserver(() => { if (!t.classList.contains('open')) b.hidden = t.scrollHeight <= t.clientHeight + 2 }).observe(t);
 }
 $('#yrs').innerHTML = YEARS.map(y => `<button data-year="${y}">${y}</button>`).join('');
 $('#yrs').onclick = e => { const b = e.target.closest('button'); if (b) { year = +b.dataset.year; showYear(); $('#yrs').scrollTo({left: b.offsetLeft - $('#yrs').clientWidth / 2 + 40, behavior: calm ? 'auto' : 'smooth'}) } };
