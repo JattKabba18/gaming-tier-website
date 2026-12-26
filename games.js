@@ -6,10 +6,10 @@ const read = () => Object.fromEntries(Object.entries(F).map(([k, s]) => [k, $(s)
 function link(p) { const u = new URLSearchParams(); for (const [k, v] of Object.entries(read())) if (v) u.set(k, v); if (soon) u.set('show', 'soon'); if (p > 1) u.set('page', p); const s = u.toString(); return s ? '?' + s : location.pathname }
 function show(push) {
   PER = per ??= fillTo(48, cols($('#list').parentElement, 'shelf')); /* a page always ends on a full row */
-  const v = read(), now = Date.now() / 1000, gi = L.genres.indexOf(v.genre), pi = L.platforms.indexOf(v.platform), ti = L.themes.indexOf(v.theme), dec = /^(\d{4})s$/.exec(v.year), ws = slug(v.q).split('-').filter(Boolean);
-  let R = L.games.filter(g => (!ws.length || ws.every(w => g.k.includes(w))) && (gi < 0 || g.g.includes(gi)) && (pi < 0 || g.p.includes(pi)) && (ti < 0 || g.th.includes(ti)) && (!v.score || g.r >= +v.score && g.v > 4) && (!v.year || (dec ? g.y >= +dec[1] && g.y < +dec[1] + 10 : v.year === 'old' ? g.y && g.y < 1980 : g.y === +v.year)) && (!soon || g.t > now) && (v.sort !== 'new' || soon || g.t && g.t <= now));
+  const v = read(), now = Date.now() / 1000, gi = L.genres.indexOf(v.genre), pi = L.platforms.indexOf(v.platform), ti = L.themes.indexOf(v.theme), dec = /^(\d{4})s$/.exec(v.year), ws = slug(v.q), M = ws && new Map(matchGames(L, v.q));
+  let R = L.games.filter(g => (!ws || M.has(g)) && (gi < 0 || g.g.includes(gi)) && (pi < 0 || g.p.includes(pi)) && (ti < 0 || g.th.includes(ti)) && (!v.score || g.r >= +v.score && g.v > 4) && (!v.year || (dec ? g.y >= +dec[1] && g.y < +dec[1] + 10 : v.year === 'old' ? g.y && g.y < 1980 : g.y === +v.year)) && (!soon || g.t > now) && (v.sort !== 'new' || soon || g.t && g.t <= now));
   const by = {rating: (a, b) => (b.v >= 25) - (a.v >= 25) || b.r - a.r || b.v - a.v, new: (a, b) => b.t - a.t, old: (a, b) => (a.t || 9e12) - (b.t || 9e12), az: (a, b) => a.n.localeCompare(b.n), za: (a, b) => b.n.localeCompare(a.n)}[v.sort];
-  if (by) R.sort(by); else if (ws.length) { const w = ws.join(' '), s = g => (g.k === w ? 60 : g.k.startsWith(w) ? 24 : 0) + Math.log10(g.v + g.h + 1) * 9; R.sort((a, b) => s(b) - s(a)) } else if (soon) R.sort((a, b) => b.h - a.h);
+  if (by) R.sort(by); else if (ws) R.sort((a, b) => M.get(b) - M.get(a)); else if (soon) R.sort((a, b) => b.h - a.h);
   const n = Math.max(1, Math.ceil(R.length / PER)); page = Math.min(page, n);
   $('#gt').textContent = soon ? 'Coming soon' : v.genre && !v.q ? v.genre + ' games' : v.sort === 'rating' && !v.q ? 'Top rated games' : v.sort === 'new' && !v.q ? 'New releases' : 'All games';
   $('#gn').textContent = R.length ? `${R.length.toLocaleString()} ${R.length === 1 ? 'game' : 'games'}${n > 1 ? `, page ${page} of ${n}` : ''}` : 'No games found';

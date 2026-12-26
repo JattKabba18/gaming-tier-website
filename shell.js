@@ -76,7 +76,7 @@ window.land = id => {
 /* the library, fetched once and only when something needs it */
 let libP; window.library = () => libP ??= fetch('data/library.json').then(r => { if (!r.ok) throw 0; return r.json() }).then(d => {
   d.games = d.games.map(([s, n, t, c, r, v, g, p, th, h]) => ({s, n, t, c, r, v, g, p, th, h, y: t ? new Date(t * 1000).getUTCFullYear() : 0, k: slug(n).replace(/-/g, ' ')})); d.by = new Map(d.games.map(g => [g.s, g])); return d }).catch(e => { libP = null; throw new Error('The game library didn’t load. Check your connection and reload the page.') });
-window.findGames = (d, q, n = 8) => { const w = slug(q).replace(/-/g, ' '); if (!w) return []; const ws = w.split(' '); return d.games.filter(g => ws.every(x => g.k.includes(x))).map(g => [g, (g.k === w ? 60 : g.k.startsWith(w) ? 24 : (' ' + g.k).includes(' ' + w) ? 12 : 0) + Math.log10(g.v + g.h + 1) * 9]).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]) };
+window.findGames = (d, q, n = 8) => matchGames(d, q).slice(0, n).map(x => x[0]);
 window.hitRow = (g, tag = 'a') => `<${tag} class="hit" ${tag === 'a' ? `href="${gameUrl(g.s)}"` : `type="button" data-pick-game="${g.s}"`}><img src="${igdb(g.c, 'cover_small')}" alt="" loading="lazy"><span><b>${esc(g.n)}</b><small>${g.y || 'No date yet'}</small></span></${tag}>`;
 /* the search box is an icon until it is needed: a mouse opens it by pointing, a tap or the keyboard by pressing */
 let pinned = false;

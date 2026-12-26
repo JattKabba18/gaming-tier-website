@@ -137,10 +137,10 @@ const HASH = {all: 'all', fr: 'franchises', lo: 'gear', he: 'characters', ge: 'g
 let group = 'all', sec = '', full = false;
 const FRONT = ['gta', 'cod', 'wz-maps', 'wz-guns', 'all-time', 'cod-guns', 'protagonists', 'genre-s', 'consoles', 'souls', 'lol-champs', 'villains', 'val-agents', 'genre-r', 'val-maps', 'cs-guns', 'cod-maps', 'gta-heroes', 'football', 'fn-drops'];
 function showGrid() {
-  const q = PAGE ? $('#q').value.trim().toLowerCase() : '', sq = slug(q);
-  const L = arenas.filter(a => q ? (group === 'all' || a.group === group) && ((a.q + ' ' + a.sub).toLowerCase().includes(q) || sq && a.items.some(i => i.k.includes(sq))) : group === 'all' ? a.group !== 'ye' : a.group === group);
+  const q = PAGE ? $('#q').value.trim().toLowerCase() : '', A = q ? [q, ...fullNames(q)] : [], hit = s => A.some(x => slug(s).includes(slug(x)) && slug(x));
+  const L = arenas.filter(a => q ? (group === 'all' || a.group === group) && (hit(a.q + ' ' + a.sub) || a.items.some(i => hit(i.k))) : group === 'all' ? a.group !== 'ye' : a.group === group);
   const rank = a => { const i = FRONT.indexOf(a.id); return i < 0 ? 99 : i };
-  if (q) L.sort((a, b) => b.q.toLowerCase().includes(q) - a.q.toLowerCase().includes(q) || a.items.length - b.items.length); else if (group === 'all') L.sort((a, b) => rank(a) - rank(b));
+  if (q) L.sort((a, b) => hit(b.q) - hit(a.q) || a.items.length - b.items.length); else if (group === 'all') L.sort((a, b) => rank(a) - rank(b));
   if (PAGE) $('#chips').innerHTML = GROUPS.map(([k, n]) => `<button data-g="${k}" aria-pressed="${k === group}">${n}</button>`).join('');
   const c = cols($('#grid').parentElement, 'grid'), cap = !PAGE ? fillTo(8, c) : q || group !== 'all' || full ? 999 : fillTo(12, c), gap = PAGE && !q && L.length <= cap && L.length % c ? c - L.length % c : 0;
   $('#grid').innerHTML = L.slice(0, cap).map(tile).join('') + (gap ? `<button class="fillr" data-any style="grid-column:span ${gap}"><b>Can’t decide?</b><span>Open a random arena</span></button>` : '') || `<div class="none glass"><p>Nothing here matches “${esc(q)}”. Try a game, a map or a character.</p></div>`;
