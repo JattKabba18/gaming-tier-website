@@ -110,7 +110,7 @@ label.f{display:grid;gap:6px;font-weight:600}textarea.field{min-height:130px;res
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:16px}
 .post{border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px;background:linear-gradient(140deg,rgba(255,244,226,.13),rgba(255,244,226,.05));border:1px solid var(--line)}
 .post .who{display:flex;gap:11px;align-items:center}.post .who a{font-weight:650;text-decoration:none}.post .who a:hover{text-decoration:underline}.post .who small{display:block;color:var(--soft);font-size:14px}
-.post .n{margin-left:auto;font:850 30px/1 var(--show);color:var(--gold);white-space:nowrap}.post .n small{font-size:17px;color:var(--soft)}
+.post .n{margin-left:auto;font:850 42px/1 var(--show);color:var(--gold);white-space:nowrap}
 .post .txt{white-space:pre-line;overflow-wrap:anywhere}.post .long{display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
 .post .on{display:flex;gap:12px;align-items:center;text-decoration:none;font-weight:650}.post .on img{width:46px;height:62px;object-fit:cover;border-radius:8px}
 .post .acts{display:flex;gap:4px 14px;flex-wrap:wrap;margin-top:auto}.post .acts button{min-height:36px;color:var(--soft);font-weight:600;font-size:14px}.post .acts button:hover{color:var(--ink)}
