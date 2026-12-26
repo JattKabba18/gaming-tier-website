@@ -1,4 +1,4 @@
-/* Tournaments, shows and famous players for news.html. Add a line when something new is announced.
+/* Tournaments, shows and famous players for news. Add a line when something new is announced.
    Checked 23 December 2026 against organisers' calendars, esports.gg, HLTV, TalkEsport, gaming.net and Wikipedia.
    EVENTS: first day | last day | name | game | where | e = esports, s = show or convention | note
    PLAYERS: name | real name | country | game | cover (IGDB slug) | what they are known for | where they stream (Twitch, Kick, SOOP or Huya) | Instagram (X if none) | Twitch name, for the Live now button | p = pro, s = streamer.

@@ -1,9 +1,9 @@
-/* The game quiz. On arenas.html it draws the picker; on quiz.html it runs the quiz.
+/* The game quiz. On arenas it draws the picker; on quiz it runs the quiz.
    Questions are the written ones in quizdata.js plus ones made from the game's own details. */
 {
 const KEY = 'kaatia-quiz', best = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} } };
 const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]] } return a }, take = (a, n) => mix(a).slice(0, n);
-const url = s => 'quiz.html?g=' + encodeURIComponent(s), STAR = ['grand-theft-auto-vi', 'grand-theft-auto-v', 'red-dead-redemption-2', 'the-witcher-3-wild-hunt', 'elden-ring', 'the-last-of-us', 'minecraft--1', 'god-of-war--1', 'cyberpunk-2077', 'grand-theft-auto-san-andreas', 'baldurs-gate-iii', 'portal-2', 'the-legend-of-zelda-breath-of-the-wild', 'the-elder-scrolls-v-skyrim', 'resident-evil-4', 'dark-souls', 'halo-combat-evolved', 'call-of-duty-4-modern-warfare', 'bioshock', 'mass-effect-2', 'half-life-2', 'final-fantasy-vii', 'metal-gear-solid', 'fallout-new-vegas', 'undertale', 'hades--1', 'stardew-valley', 'super-mario-odyssey', 'the-legend-of-zelda-ocarina-of-time', 'grand-theft-auto-iv', 'grand-theft-auto-vice-city', 'among-us'];
+const url = s => 'quiz?g=' + encodeURIComponent(s), STAR = ['grand-theft-auto-vi', 'grand-theft-auto-v', 'red-dead-redemption-2', 'the-witcher-3-wild-hunt', 'elden-ring', 'the-last-of-us', 'minecraft--1', 'god-of-war--1', 'cyberpunk-2077', 'grand-theft-auto-san-andreas', 'baldurs-gate-iii', 'portal-2', 'the-legend-of-zelda-breath-of-the-wild', 'the-elder-scrolls-v-skyrim', 'resident-evil-4', 'dark-souls', 'halo-combat-evolved', 'call-of-duty-4-modern-warfare', 'bioshock', 'mass-effect-2', 'half-life-2', 'final-fantasy-vii', 'metal-gear-solid', 'fallout-new-vegas', 'undertale', 'hades--1', 'stardew-valley', 'super-mario-odyssey', 'the-legend-of-zelda-ocarina-of-time', 'grand-theft-auto-iv', 'grand-theft-auto-vice-city', 'among-us'];
 
 /* ---------- picker ---------- */
 const box = $('#quizpick');
@@ -42,8 +42,8 @@ function made(s, G, O, L) {
 const M = document.body.dataset.page === 'quiz' && $('#quiz'); if (M) start();
 async function start() {
   const s = new URLSearchParams(location.search).get('g') || ''; let L, G;
-  const oops = t => { M.innerHTML = `<div class="none glass"><p>${esc(t)}</p><a class="btn main" href="arenas.html#quiz">Choose a game</a></div>` };
-  if (!s) return location.replace('arenas.html#quiz');
+  const oops = t => { M.innerHTML = `<div class="none glass"><p>${esc(t)}</p><a class="btn main" href="arenas#quiz">Choose a game</a></div>` };
+  if (!s) return location.replace('arenas#quiz');
   M.innerHTML = '<p class="soft">Getting your quiz ready…</p>';
   try { [L, G] = await Promise.all([library(), load(s)]) } catch (e) { return oops('The quiz didn’t load. Check your connection and try again.') }
   if (!G) return oops('We couldn’t find that game.');
@@ -61,7 +61,7 @@ async function start() {
   function gate() {
     M.innerHTML = `<div class="gate"><div class="gcov">${cov}</div><div class="glass gbox"><p class="lead">${esc(G.n)} quiz</p><h1 tabindex="-1">Spoiler warning</h1>
     <p>${story.length ? `Some questions give away the story of ${esc(G.n)}: twists, characters and how it ends. If you haven’t finished it, choose the spoiler-free quiz.` : `This quiz may show pictures from ${esc(G.n)}, including places and characters you haven’t reached yet. The spoiler-free quiz leaves them out.`}</p>${B ? `<p class="soft">Your best so far: ${B[0]} of ${B[1]}.</p>` : ''}
-    <div class="row"><button class="btn main" data-go="1">${story.length ? 'I’ve finished it, bring it on' : 'I’m fine with that'}</button><button class="btn" data-go="0">Keep it spoiler-free</button><a class="link" href="arenas.html#quiz">Choose another game</a></div></div></div>`;
+    <div class="row"><button class="btn main" data-go="1">${story.length ? 'I’ve finished it, bring it on' : 'I’m fine with that'}</button><button class="btn" data-go="0">Keep it spoiler-free</button><a class="link" href="arenas#quiz">Choose another game</a></div></div></div>`;
     M.onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; const spoil = b.dataset.go === '1', Q = build(spoil); if (Q.length < 3) return toast('There aren’t enough spoiler-free questions for this game yet.'); run(Q, spoil) };
   }
   function run(Q, spoil) {
@@ -82,7 +82,7 @@ async function start() {
       const say = p === 1 ? 'Perfect score.' : p >= .8 ? 'You really know this one.' : p >= .5 ? 'Solid run.' : p > .2 ? 'Time for a replay?' : 'Everyone starts somewhere.';
       M.innerHTML = `<div class="gate"><div class="gcov">${cov}</div><div class="glass gbox"><p class="lead">${esc(G.n)} quiz</p><h1 tabindex="-1" id="qh">${right} of ${Q.length}</h1><p class="big">${say}${top && was ? ' That’s your new best!' : was && !top ? ` Your best is still ${was[0]} of ${was[1]}.` : ''}</p><div class="seg qseg">${marks.map(m => `<i class="${m ? 'y' : 'n'}"></i>`).join('')}</div>
       ${missed.filter(q => !q.img).length ? `<details><summary>See what you missed</summary><ul>${missed.filter(q => !q.img).map(q => `<li>${esc(q.q)} <b>${esc(q.a)}</b></li>`).join('')}</ul></details>` : ''}
-      <div class="row"><button class="btn main" data-again>Play again</button><a class="btn" href="arenas.html#quiz">Another game</a><a class="btn" href="${gameUrl(s)}">See the game page</a><button class="btn" data-copy>Copy my score</button></div></div></div>`; $('#qh').focus({preventScroll: true});
+      <div class="row"><button class="btn main" data-again>Play again</button><a class="btn" href="arenas#quiz">Another game</a><a class="btn" href="${gameUrl(s)}">See the game page</a><button class="btn" data-copy>Copy my score</button></div></div></div>`; $('#qh').focus({preventScroll: true});
       scrollTo({top: 0});
     };
     M.onclick = async e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.o) pick(+b.dataset.o); else if ('next' in b.dataset) { if (++i < Q.length) ask(); else end() } else if ('again' in b.dataset) run(build(spoil), spoil); else if ('copy' in b.dataset) { try { await navigator.clipboard.writeText(`I got ${right} of ${Q.length} on the ${G.n} quiz. Can you beat me? ${location.href}`); toast('Score copied.') } catch { toast('Your browser blocked copying.') } } };

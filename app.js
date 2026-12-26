@@ -300,7 +300,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-aren
 function route() {
   const h = location.hash.slice(1), g = /^arenas-(\w\w)$/.exec(h), k = g ? g[1] : h === 'arenas' || h === 'every' ? 'all' : AT[h];
   /* old links to the front page still work */
-  if (!PAGE && (k || h === 'champions' || byId[h])) return location.replace('arenas.html#' + (k ? HASH[k] : h));
+  if (!PAGE && (k || h === 'champions' || byId[h])) return location.replace('arenas#' + (k ? HASH[k] : h));
   if (h === 'play' && S.cur && byId[S.cur.id] && [...S.cur.order, ...(S.cur.subs || []).map(x => x.to)].every(k => byId[S.cur.id].by[k])) return view('play');
   if (S.cur && !byId[S.cur.id]) S.cur = null; if (k) group = k; sec = k ? HASH[k] : ['champions', 'years', 'quiz'].includes(h) ? h : '';
   view('home', k ? 'top' : sec); if (byId[h]) setup(h);

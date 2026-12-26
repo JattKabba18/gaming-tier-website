@@ -13,20 +13,20 @@ const top = document.createElement('div'); top.innerHTML = `<div class="back" ar
 <header class="top"><div class="wrap"><div class="bar glass">
   <a class="brand" href="./" aria-label="KaaTia home">${LOGO}</a>
   <nav class="nav" id="nav" aria-label="Main">
-    <a href="games.html">All games</a>
+    <a href="games">All games</a>
     <div><button aria-expanded="false" data-menu>Browse ${ICON.down}</button><div class="menu two2" hidden>
-      <div><section><strong>Sorted by</strong><a href="games.html?sort=rating">Top rated</a><a href="games.html?sort=new">New releases</a><a href="games.html?show=soon">Coming soon</a><a href="games.html?sort=old">Classics first</a></section>
-      <section><strong>Platforms</strong>${[['PC', 'PC'], ['PS5', 'PlayStation 5'], ['Xbox Series X|S', 'Xbox Series X|S'], ['Switch 2', 'Switch 2']].map(([v, n]) => `<a href="games.html?platform=${encodeURIComponent(v)}">${n}</a>`).join('')}</section></div>
-      <section><strong>Genres</strong>${['Shooter', 'Role-playing', 'Adventure', 'Racing', 'Fighting', 'Sport', 'Platform', 'Strategy', 'Indie', 'Simulator'].map(g => `<a href="games.html?genre=${encodeURIComponent(g)}">${g === 'Sport' ? 'Sports' : g === 'Platform' ? 'Platformers' : g}</a>`).join('')}</section></div></div>
+      <div><section><strong>Sorted by</strong><a href="games?sort=rating">Top rated</a><a href="games?sort=new">New releases</a><a href="games?show=soon">Coming soon</a><a href="games?sort=old">Classics first</a></section>
+      <section><strong>Platforms</strong>${[['PC', 'PC'], ['PS5', 'PlayStation 5'], ['Xbox Series X|S', 'Xbox Series X|S'], ['Switch 2', 'Switch 2']].map(([v, n]) => `<a href="games?platform=${encodeURIComponent(v)}">${n}</a>`).join('')}</section></div>
+      <section><strong>Genres</strong>${['Shooter', 'Role-playing', 'Adventure', 'Racing', 'Fighting', 'Sport', 'Platform', 'Strategy', 'Indie', 'Simulator'].map(g => `<a href="games?genre=${encodeURIComponent(g)}">${g === 'Sport' ? 'Sports' : g === 'Platform' ? 'Platformers' : g}</a>`).join('')}</section></div></div>
     <div><button aria-expanded="false" data-menu>Arenas ${ICON.down}</button><div class="menu" hidden>
-      <section><strong>Play</strong><a href="arenas.html#all">All arenas</a><a href="arenas.html#years">Game of the year</a><a href="arenas.html#quiz">Game quiz</a></section>
-      <section><strong>Types of arena</strong><a href="arenas.html#franchises">Franchises</a><a href="arenas.html#genres">Genres</a><a href="arenas.html#characters">Heroes and villains</a><a href="arenas.html#gear">Maps, guns and gear</a><a href="arenas.html#all-time">All time</a></section>
-      <section><strong>Yours</strong><a href="arenas.html#champions">My champions</a></section></div></div>
+      <section><strong>Play</strong><a href="arenas#all">All arenas</a><a href="arenas#years">Game of the year</a><a href="arenas#quiz">Game quiz</a></section>
+      <section><strong>Types of arena</strong><a href="arenas#franchises">Franchises</a><a href="arenas#genres">Genres</a><a href="arenas#characters">Heroes and villains</a><a href="arenas#gear">Maps, guns and gear</a><a href="arenas#all-time">All time</a></section>
+      <section><strong>Yours</strong><a href="arenas#champions">My champions</a></section></div></div>
     <div><button aria-expanded="false" data-menu>News and esports ${ICON.down}</button><div class="menu" hidden>
-      <section><strong>Read and watch</strong><a href="news.html#news">Latest news</a><a href="news.html#streams">Live streams</a></section>
-      <section><strong>Esports</strong><a href="news.html#coming-up">Schedules and results</a><a href="news.html#events">World events</a></section>
-      <section><strong>People</strong><a href="news.html#players">Famous players</a></section></div></div>
-    <a href="community.html"${cur('community')}>Community</a>
+      <section><strong>Read and watch</strong><a href="news#news">Latest news</a><a href="news#streams">Live streams</a></section>
+      <section><strong>Esports</strong><a href="news#coming-up">Schedules and results</a><a href="news#events">World events</a></section>
+      <section><strong>People</strong><a href="news#players">Famous players</a></section></div></div>
+    <a href="community"${cur('community')}>Community</a>
   </nav>
   <div class="seek" id="seekw" role="search"><button id="seekb" aria-label="Search games" aria-expanded="false" aria-controls="seek">${ICON.seek}</button><input id="seek" type="search" placeholder="Search games" autocomplete="off" enterkeyhint="search" aria-label="Search games" tabindex="-1"><button class="seekx" id="seekx" aria-label="Close search">${ICON.x}</button><div class="hits" id="hits" hidden></div></div>
   <span id="who"></span>
@@ -35,10 +35,10 @@ const top = document.createElement('div'); top.innerHTML = `<div class="back" ar
 document.body.prepend(...top.childNodes);
 { const h = document.querySelector('header.top'), f = () => h.classList.toggle('down', scrollY > 12); f(); addEventListener('scroll', f, {passive: true}) }
 const foot = document.createElement('footer'), COLS = {
-  Explore: [['All games', 'games.html'], ['Arenas', 'arenas.html'], ['Game quiz', 'arenas.html#quiz'], ['News and esports', 'news.html'], ['Community', 'community.html'], ['My space', 'profile.html']],
-  Discover: [['Top rated', 'games.html?sort=rating'], ['New releases', 'games.html?sort=new'], ['Coming soon', 'games.html?show=soon'], ['Game of the year', 'arenas.html#years'], ['World events', 'news.html#events']],
-  'Get in touch': [...(window.CONFIG?.contact ? [['Email support', 'mailto:' + CONFIG.contact]] : []), ['Feedback', 'feedback.html'], ['Changelog', 'changelog.html'], ['Discord']],
-  Legal: [['Terms and conditions', 'terms.html'], ['Privacy policy', 'privacy.html'], ['Copyright and credits', 'credits.html'], ['Cookie settings']]}; /* no address yet = shown as coming soon */
+  Explore: [['All games', 'games'], ['Arenas', 'arenas'], ['Game quiz', 'arenas#quiz'], ['News and esports', 'news'], ['Community', 'community'], ['My space', 'profile']],
+  Discover: [['Top rated', 'games?sort=rating'], ['New releases', 'games?sort=new'], ['Coming soon', 'games?show=soon'], ['Game of the year', 'arenas#years'], ['World events', 'news#events']],
+  'Get in touch': [...(window.CONFIG?.contact ? [['Email support', 'mailto:' + CONFIG.contact]] : []), ['Feedback', 'feedback'], ['Changelog', 'changelog'], ['Discord']],
+  Legal: [['Terms and conditions', 'terms'], ['Privacy policy', 'privacy'], ['Copyright and credits', 'credits'], ['Cookie settings']]}; /* no address yet = shown as coming soon */
 foot.innerHTML = `<div class="wrap"><div class="foot"><div class="fabout"><a class="brand" href="./" aria-label="KaaTia home">${LOGO}</a><p>Crown the greatest games, two at a time. Keep track of what you play, and find what to play next.</p></div>${Object.entries(COLS).map(([t, L]) => `<nav aria-label="${t}"><h2>${t}</h2>${L.map(([n, u]) => u ? `<a href="${u}">${n}</a>` : `<span>${n} <i>Soon</i></span>`).join('')}</nav>`).join('')}</div><div class="fend"><span>© 2026 KaaTia</span><button id="totop">Back to top</button></div></div>`;
 document.body.append(foot);
 
@@ -87,12 +87,12 @@ w.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse') return;
 w.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; clearTimeout(t); t = setTimeout(() => { if (!pinned && !$('#seek').value) look(false) }, 320) });
 w.addEventListener('pointerdown', e => { if (e.target === $('#seek')) pinned = true });
 w.addEventListener('focusout', e => { if (e.relatedTarget && !w.contains(e.relatedTarget)) look(false) });
-$('#seekb').onclick = () => { const i = $('#seek'); if (w.classList.contains('open') && i.value.trim()) return void (location.href = 'games.html?q=' + encodeURIComponent(i.value.trim())); look(true); pinned = true; i.focus() };
+$('#seekb').onclick = () => { const i = $('#seek'); if (w.classList.contains('open') && i.value.trim()) return void (location.href = 'games?q=' + encodeURIComponent(i.value.trim())); look(true); pinned = true; i.focus() };
 $('#seekx').onclick = () => { $('#seek').value = ''; look(false); $('#seekb').focus() };
 }
-let st; const seek = async () => { const q = $('#seek').value.trim(), h = $('#hits'); if (!q) { h.hidden = true; return } try { const L = findGames(await library(), q); h.innerHTML = L.map(g => hitRow(g)).join('') + `<a class="hit" href="games.html?q=${encodeURIComponent(q)}"><b>${L.length ? 'See all results' : 'Nothing found. Search the full library'}</b></a>` } catch (e) { h.innerHTML = `<p class="hit">${e.message}</p>` } h.hidden = false };
+let st; const seek = async () => { const q = $('#seek').value.trim(), h = $('#hits'); if (!q) { h.hidden = true; return } try { const L = findGames(await library(), q); h.innerHTML = L.map(g => hitRow(g)).join('') + `<a class="hit" href="games?q=${encodeURIComponent(q)}"><b>${L.length ? 'See all results' : 'Nothing found. Search the full library'}</b></a>` } catch (e) { h.innerHTML = `<p class="hit">${e.message}</p>` } h.hidden = false };
 $('#seek').oninput = () => { clearTimeout(st); st = setTimeout(seek, 120) }; $('#seek').onfocus = () => { look(true); library().catch(() => {}); if ($('#seek').value) seek() };
-$('#seek').onkeydown = e => { if (e.key === 'Enter' && e.target.value.trim()) location.href = 'games.html?q=' + encodeURIComponent(e.target.value.trim()); if (e.key === 'ArrowDown') { e.preventDefault(); $('#hits a')?.focus() } };
+$('#seek').onkeydown = e => { if (e.key === 'Enter' && e.target.value.trim()) location.href = 'games?q=' + encodeURIComponent(e.target.value.trim()); if (e.key === 'ArrowDown') { e.preventDefault(); $('#hits a')?.focus() } };
 
 window.score = r => r ? `<span class="sc" title="IGDB score out of 100">${ICON.star}${r}</span>` : '';
 window.gameCard = g => `<a class="gc" href="${gameUrl(g.s)}"><span class="pic"><img src="${igdb(g.c)}" alt="${esc(g.n)} cover" loading="lazy" width="264" height="352"></span><span><b>${esc(g.n)}</b><span class="by"><span>${g.y || 'No date yet'}</span>${score(g.r)}</span></span></a>`;
@@ -136,7 +136,7 @@ const mark = () => {
   const q = new URLSearchParams(location.search), h = location.hash.slice(1); let top = null, link = null;
   $$('[aria-current]', nav).forEach(e => e.removeAttribute('aria-current'));
   const menu = n => $$('[data-menu]', nav).find(b => b.textContent.trim().startsWith(n)), inside = (b, f) => $$('a', b.nextElementSibling).find(a => f(new URL(a.href)));
-  if (here === 'games') { if (['sort', 'genre', 'platform', 'theme', 'year', 'score', 'show'].some(k => q.get(k))) { top = menu('Browse'); link = inside(top, u => set(u) === set(location)) } else top = $('a[href="games.html"]', nav) }
+  if (here === 'games') { if (['sort', 'genre', 'platform', 'theme', 'year', 'score', 'show'].some(k => q.get(k))) { top = menu('Browse'); link = inside(top, u => set(u) === set(location)) } else top = $('a[href="games"]', nav) }
   else if (here === 'news') { top = menu('News'); link = inside(top, u => u.hash.slice(1) === (h || 'news')) }
   else if (here === 'arenas' || here === 'quiz' || here === 'home' && /^(play|won)$/.test(h)) { top = menu('Arenas'); link = inside(top, u => u.hash.slice(1) === (here === 'quiz' ? 'quiz' : h || (here === 'arenas' ? 'all' : ''))) }
   top?.setAttribute('aria-current', link || top.matches('button') ? 'true' : 'page'); link?.setAttribute('aria-current', 'page');

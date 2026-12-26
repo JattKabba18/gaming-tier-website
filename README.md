@@ -43,6 +43,9 @@ Until its key is saved, Xbox says "Coming soon" under Connections. Save the key 
 
 The code is `supabase/functions/platforms/index.ts`. It can also read RetroAchievements, but the site doesn't offer that. PlayStation, Nintendo, Epic and GOG have no official way to read someone's games, so people type those hours in.
 
+### Addresses
+Links leave out `.html`: GitHub Pages opens `profile.html` when someone asks for `profile`. Old links with `.html` still work.
+
 ### Login and sign up pages
 `login.html` and `signup.html` hold the forms that `account.js` draws. Their moving background is in `backs.js`. `login.html` also takes people coming back from Google.
 

@@ -4,6 +4,9 @@
 {
 const C = window.CONFIG || {}, cloud = /^https:\/\/[\w.-]+$/.test((C.supabaseUrl || '').replace(/\/$/, '')) && !!C.supabaseKey && !/^sb_secret_/.test(C.supabaseKey);
 const KEY = 'kaatia-me', now = () => new Date().toISOString(), uid = () => crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
+/* a message for the next page, when this one is about to be left */
+const SAID = 'kaatia-say', later = t => { if (document.body.dataset.page !== 'profile') return toast(t); try { sessionStorage.setItem(SAID, t) } catch (e) {} };
+try { const t = sessionStorage.getItem(SAID); if (t && document.body.dataset.page !== 'profile') { sessionStorage.removeItem(SAID); setTimeout(() => toast(t), 400) } } catch (e) {}
 const blank = () => ({reviews: {}, shelf: {}, lists: [], loadouts: [], feedback: [], votes: {}});
 let D = blank(); try { D = {...D, ...JSON.parse(localStorage.getItem(KEY) || '{}')} } catch (e) {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(D)) } catch (e) { throw new Error('Your browser is blocking storage, so this couldn’t be saved.') } };
@@ -40,9 +43,9 @@ const ready = (async () => {
   if (me) await moveIn();
   if (me && !me.mail && /^player\d{4}$/.test(me.name)) { let seen; try { seen = sessionStorage.getItem('kaatia-name'); sessionStorage.setItem('kaatia-name', 1) } catch (e) {} if (!seen) setTimeout(() => A.pickName(), 300) }
   /* back from Google or Discord without finishing */
-  { const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1)), no = q.get('error') || h.get('error'); if (no && !me) { ['error', 'error_code', 'error_description', 'sb'].forEach(k => q.delete(k)); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '')); toast(no === 'access_denied' && !/expired/i.test(q + h) ? 'Login cancelled.' : 'That login didn’t work. Try again.') } }
+  { const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1)), no = q.get('error') || h.get('error'); if (no && !me) { ['error', 'error_code', 'error_description', 'sb'].forEach(k => q.delete(k)); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '')); later(no === 'access_denied' && !/expired/i.test(q + h) ? 'Login cancelled.' : 'That login didn’t work. Try again.') } }
   /* back from the link in a "forgot password" email */
-  if (new URLSearchParams(location.search).get('reset')) { history.replaceState(null, '', location.pathname); if (me) setTimeout(() => A.newPassword(), 300); else toast('That link has expired, or was opened in a different browser. Ask for a new one.') }
+  if (new URLSearchParams(location.search).get('reset')) { history.replaceState(null, '', location.pathname); if (me) setTimeout(() => A.newPassword(), 300); else later('That link has expired, or was opened in a different browser. Ask for a new one.') }
 })().catch(e => { console.error(e) });
 
 const withName = '*,profiles(username)', flat = L => L.map(({profiles, ...r}) => ({...r, by: profiles?.username || 'player'})), mineRow = r => ({...r, by: 'You', user_id: 'me'});
@@ -72,15 +75,15 @@ const A = window.ACC = {
   /* true when something can be saved; otherwise goes to the login page */
   async need() { await ready; if (me) return true; if (cloud && !sb) { toast('Accounts aren’t available right now. Try again soon.'); return false } A.login(); return false },
   /* the login and sign up pages come back to where you were: next is a page of this site, never another address */
-  login(mode = 'in') { const here = location.pathname.split('/').pop(), q = new URLSearchParams(location.search), keep = /[?&](g|u|list|steam)=/.test(location.search) ? location.search : ''; const next = /^(login|signup)\.html$/.test(here) ? q.get('next') || '' : here + keep + location.hash; location.href = (mode === 'up' ? 'signup' : 'login') + '.html' + (next ? '?next=' + encodeURIComponent(next) : '') },
+  login(mode = 'in', swap) { const here = location.pathname.split('/').pop().replace(/\.html$/, ''), q = new URLSearchParams(location.search), keep = /[?&](g|u|list|steam)=/.test(location.search) ? location.search : ''; const next = /^(login|signup)$/.test(here) ? q.get('next') || '' : here + keep + location.hash; location[swap ? 'replace' : 'assign']((mode === 'up' ? 'signup' : 'login') + (next ? '?next=' + encodeURIComponent(next) : '')) },
   async authPage(d, up) {
-    const want = new URLSearchParams(location.search).get('next') || '', page = new URL(/^([a-z]+\.html)?([?#][^\\]*)?$/.test(want) && !/^(login|signup)/.test(want) ? want || 'profile.html' : 'profile.html', location.href).href, go = () => location.replace(page);
+    const want = new URLSearchParams(location.search).get('next') || '', page = new URL(/^([a-z]+(\.html)?)?([?#][^\\]*)?$/.test(want) && !/^(login|signup)/.test(want) ? want || 'profile' : 'profile', location.href).href, go = () => location.replace(page);
     await ready; if (!cloud || me) return go(); if (!sb) { d.innerHTML = '<p>Accounts aren’t available right now. Try again in a moment.</p>'; return }
     await Promise.race([asked, new Promise(r => setTimeout(r, 1500))]); A.on(() => me && go());
     const P = [['google', 'Google'], ['discord', 'Discord'], ['twitch', 'Twitch']].filter(p => providers[p[0]]), mail = providers.email !== false;
     d.innerHTML = `<h1>${up ? 'Create your account' : 'Log in'}</h1><p class="soft">${up ? 'Free, and it only takes a minute. What you’ve saved on this device comes with you.' : 'Welcome back. Your games are where you left them.'}</p>${P.map(p => `<button class="btn" data-with="${p[0]}">${p[0] === 'twitch' ? '' : `<img src="icons/${p[0]}.svg" alt="" width="20" height="20">`}Continue with ${p[1]}</button>`).join('')}
     ${mail ? `${P.length ? '<p class="soft" style="text-align:center">or use your email</p>' : ''}<form style="display:grid;gap:14px" novalidate>${up ? NAMEBOX('username') : ''}<label class="f">Email<input class="field" name="email" type="email" autocomplete="${up ? 'email' : 'username'}"></label>${pass('Password', up)}<p class="err" role="alert"></p><button class="btn main">${up ? 'Create account' : 'Log in'}</button></form>
-    ${up ? '<p class="soft" style="font-size:14px">By creating an account you agree to the <a href="terms.html">terms</a>. The <a href="privacy.html">privacy policy</a> says what is saved.</p>' : providers.confirm ? '<p><button class="link" data-forgot>Forgot your password?</button></p>' : ''}
+    ${up ? '<p class="soft" style="font-size:14px">By creating an account you agree to the <a href="terms">terms</a>. The <a href="privacy">privacy policy</a> says what is saved.</p>' : providers.confirm ? '<p><button class="link" data-forgot>Forgot your password?</button></p>' : ''}
     <p>${up ? 'Already have an account?' : 'New here?'} <button class="link" data-swap>${up ? 'Log in' : 'Create an account'}</button></p>` : ''}`;
     d.onclick = async e => {
       const w = e.target.closest('[data-with]')?.dataset.with; if (w === 'google' && C.googleId) return A.googleStart(page); if (w) { const {error} = await sb.auth.signInWithOAuth({provider: w, options: {redirectTo: page}}); if (error) toast(error.message) }
@@ -104,7 +107,7 @@ const A = window.ACC = {
   },
   forgot(email = '') {
     const d = sheet('Reset your password', `<p class="soft">Enter your email and we’ll send you a link to choose a new one. Open it in this browser.</p><form style="display:grid;gap:14px" novalidate><label class="f">Email<input class="field" name="email" type="email" autocomplete="username" value="${esc(email)}"></label><p class="err" role="alert"></p><button class="btn main">Send the link</button></form>`, '460px'), f = $('form', d);
-    f.onsubmit = async e => { e.preventDefault(); const m = f.email.value.trim(), er = $('.err', f), b = $('.btn', f); if (!/^\S+@\S+\.\S+$/.test(m)) return void (er.textContent = 'Enter your email address.'); b.disabled = true; const {error} = await sb.auth.resetPasswordForEmail(m, {redirectTo: new URL('profile.html?reset=1', location.href).href}); if (error) { er.textContent = plain(error); b.disabled = false } else f.outerHTML = `<p>If <strong>${esc(m)}</strong> has an account, a link is on its way.</p>` };
+    f.onsubmit = async e => { e.preventDefault(); const m = f.email.value.trim(), er = $('.err', f), b = $('.btn', f); if (!/^\S+@\S+\.\S+$/.test(m)) return void (er.textContent = 'Enter your email address.'); b.disabled = true; const {error} = await sb.auth.resetPasswordForEmail(m, {redirectTo: new URL('profile?reset=1', location.href).href}); if (error) { er.textContent = plain(error); b.disabled = false } else f.outerHTML = `<p>If <strong>${esc(m)}</strong> has an account, a link is on its way.</p>` };
     $('input', d).focus();
   },
   newPassword() {
@@ -117,7 +120,7 @@ const A = window.ACC = {
     const rnd = () => [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, '0')).join(''), state = rnd(), nonce = rnd();
     const sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce)))].map(x => x.toString(16).padStart(2, '0')).join('');
     try { sessionStorage.setItem('kaatia-google', JSON.stringify({state, nonce, page})) } catch (e) { return toast('Your browser is blocking storage, which logging in needs.') }
-    location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({client_id: C.googleId, redirect_uri: new URL('login.html', location.href).href, response_type: 'id_token', scope: 'openid email profile', state, nonce: sum, prompt: 'select_account'});
+    location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({client_id: C.googleId, redirect_uri: new URL('login.html', location.href).href /* spelled as it is at Google */, response_type: 'id_token', scope: 'openid email profile', state, nonce: sum, prompt: 'select_account'});
   },
   async googleFinish(text) {
     const q = new URLSearchParams(text), home = new URL('./', location.href).href; let s = {};
@@ -135,6 +138,12 @@ const A = window.ACC = {
     const d = sheet('Choose your username', `<p class="soft">You’re logged in. This is the name people will see on your reviews and profile. You can change it later.</p><form style="display:grid;gap:14px" novalidate>${NAMEBOX('n')}<p class="err" role="alert"></p><button class="btn main">Save username</button></form>`, '440px'), f = $('form', d); watchName(f.n);
     f.onsubmit = async e => { e.preventDefault(); const b = $('.btn.main', f); b.disabled = true; try { await A.rename(f.n.value.trim()); d.close(); toast('Welcome, ' + me.name + '!'); if (document.body.dataset.page === 'profile') location.reload() } catch (x) { $('.err', f).textContent = x.message; b.disabled = false } };
     $('input', d).focus();
+  },
+  /* asks first, then goes to the front page */
+  leaving: false,
+  askLogout() {
+    const d = sheet('Log out?', `<p>Your games, reviews and loadouts stay in your account. You can log back in any time.</p><p class="err" role="alert"></p><div class="row"><button class="btn main" data-yes>Log out</button><button class="btn" data-close>Stay logged in</button></div>`, '440px');
+    $('[data-yes]', d).onclick = async e => { e.target.disabled = true; try { A.leaving = true; await A.logout(); later('You’re logged out.'); location.href = './' } catch (x) { A.leaving = false; $('.err', d).textContent = 'That didn’t work. Try again in a moment.'; e.target.disabled = false } };
   },
   async logout() { await sb?.auth.signOut(); me = null; tell() },
   /* the box for changing your username later */
@@ -199,6 +208,6 @@ const A = window.ACC = {
   async counts() { await ready; if (!sb) return null; const c = {}; for (const r of await must(sb.from('arena_counts').select('*').limit(5000))) (c[r.arena] ??= {})[r.pick] = r.votes; return c }
 };
 const avatar = window.avatar = n => `<span class="av" style="--c:${['#93c4b8', '#e39b80', '#ecca8a', '#b99bc0', '#a5bfd6', '#d3a3a3'][shard(n, 6)]}" aria-hidden="true">${esc(n[0] || '?')}</span>`;
-const draw = () => { const w = $('#who'); if (!w) return; w.innerHTML = !cloud ? `<a class="me" href="profile.html">${avatar('You')}<span>My space</span></a>` : me ? `<a class="me" href="profile.html" aria-label="My profile">${avatar(me.name)}<span>${esc(me.name)}</span></a>` : '<a class="lin" id="login" href="login.html">Login</a><a class="sup" id="signup" href="signup.html">Sign up</a>'; for (const [i, m] of [['#login', 'in'], ['#signup', 'up']]) { const b = $(i); if (b) b.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); A.login(m) } } };
+const draw = () => { const w = $('#who'); if (!w) return; w.innerHTML = !cloud ? `<a class="me" href="profile">${avatar('You')}<span>My space</span></a>` : me ? `<a class="me" href="profile" aria-label="My profile">${avatar(me.name)}<span>${esc(me.name)}</span></a>` : '<a class="lin" id="login" href="login">Login</a><a class="sup" id="signup" href="signup">Sign up</a>'; for (const [i, m] of [['#login', 'in'], ['#signup', 'up']]) { const b = $(i); if (b) b.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); A.login(m) } } };
 A.on(draw); if (!cloud) draw(); ready.then(draw);
 }

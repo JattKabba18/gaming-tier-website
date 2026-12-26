@@ -8,7 +8,7 @@ const connect = async b => { b.disabled = true; try { await ACC.steamStart() } c
 /* one entry on Steam that several games share: its hours can't be split, so it gets a page of its own that lists them */
 const HUBS = {1938090: {name: 'Call of Duty', games: ['call-of-duty-black-ops-7', 'call-of-duty-black-ops-6', 'call-of-duty-modern-warfare-iii', 'call-of-duty-modern-warfare-ii', 'call-of-duty-warzone--2', 'call-of-duty-warzone']}};
 /* games on Steam we have no page for open one made from Steam's own numbers, see game.js */
-const page = id => { const u = new URLSearchParams(location.search).get('u'); return `game.html?steam=${+id}${u ? '&u=' + encodeURIComponent(u) : ''}` }, art = (id, k = 'library_600x900') => `https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${+id}/${k}.jpg`;
+const page = id => { const u = new URLSearchParams(location.search).get('u'); return `game?steam=${+id}${u ? '&u=' + encodeURIComponent(u) : ''}` }, art = (id, k = 'library_600x900') => `https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${+id}/${k}.jpg`;
 const S = window.STEAM = {LOGO, time, hours, ids, connect, HUBS, page, art,
   offer: `<div class="stm none glass"><span class="big">${LOGO}</span><h2>Bring your Steam games</h2><p>See your hours here, show them on your profile, and add the games you’ve played in one go. You log in on Steam’s own page, so KaaTia never sees your password.</p><button class="btn main" data-steam="on">${LOGO}Connect Steam</button><p class="soft">In Steam, your profile and <strong>Game details</strong> need to be set to Public. You’ll find both under Edit profile, then Privacy settings.</p></div>`,
   async draw(B, s, mine) {

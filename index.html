@@ -11,10 +11,10 @@
 <meta name="theme-color" content="#1a2b33">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://images.igdb.com">
-<script src="intro.js?v=62"></script>
-<link rel="stylesheet" href="site.css?v=62">
-<link rel="stylesheet" href="home.css?v=62">
-<link rel="stylesheet" href="quiz.css?v=62">
+<script src="intro.js?v=63"></script>
+<link rel="stylesheet" href="site.css?v=63">
+<link rel="stylesheet" href="home.css?v=63">
+<link rel="stylesheet" href="quiz.css?v=63">
 </head>
 <body data-page="home">
 <main id="home">
@@ -25,18 +25,18 @@
         <h1 aria-label="So many legends. One GOAT."><span class="l1">So many legends.</span><span class="l2">One <span class="o" id="o">G</span>OAT.</span></h1>
         <p class="dare">Zelda or Elden Ring? Kratos or Master Chief?</p>
         <p>Pick a side and send the other one home. Keep choosing until a single name wears the crown, then go and defend it to your friends.</p>
-        <div class="row"><button class="btn main" data-arena="year-2026">Pick the best of 2026</button><a class="btn" href="arenas.html">See all arenas</a></div>
-        <a class="link" href="games.html" id="libn">Browse all games</a>
+        <div class="row"><button class="btn main" data-arena="year-2026">Pick the best of 2026</button><a class="btn" href="arenas">See all arenas</a></div>
+        <a class="link" href="games" id="libn">Browse all games</a>
       </div>
       <div class="duel" id="duel"></div>
     </div>
   </section>
-  <section class="wrap sec" id="fresh" hidden><div class="head"><h2>New releases</h2><a class="btn main" href="games.html?sort=new">All new releases</a></div><div class="reel" id="reel" role="group" aria-label="New games" tabindex="0"></div><div class="reelc"><button class="x" id="rprev" aria-label="Previous game"></button><button class="x" id="rplay"></button><button class="x" id="rnext" aria-label="Next game"></button></div></section>
+  <section class="wrap sec" id="fresh" hidden><div class="head"><h2>New releases</h2><a class="btn main" href="games?sort=new">All new releases</a></div><div class="reel" id="reel" role="group" aria-label="New games" tabindex="0"></div><div class="reelc"><button class="x" id="rprev" aria-label="Previous game"></button><button class="x" id="rplay"></button><button class="x" id="rnext" aria-label="Next game"></button></div></section>
   <section class="wrap sec" id="you"><div class="yhead"><h2>Build your player card</h2><p>Every game you finish, score and crown adds to it. Share it, or keep it as proof that you were right.</p></div>
     <div class="you2"><article class="pcard glass" id="card"></article>
       <article class="fcard glass"><div class="fv score"><img data-cov="clair-obscur-expedition-33" alt=""><span><b>9</b><i style="--v:90%"></i><small>One of the greats</small></span></div><h3>Score what you play</h3><p>Rate any game out of 10 and say why. Your review shows on its page.</p></article>
       <article class="fcard glass"><div class="fv pile"><span><img data-cov="cyberpunk-2077" alt=""><b>Playing</b></span><span><img data-cov="the-witcher-3-wild-hunt" alt=""><b>Played</b></span><span><img data-cov="grand-theft-auto-vi" alt=""><b>Wishlist</b></span></div><h3>Know what’s next</h3><p>Keep what you’re playing, what you’ve finished and what you’re waiting for in one place.</p></article>
-      <article class="setup glass" id="kits"><div class="ks"><h3>Show off your setup</h3><p>Save the loadout you win with, for any game, and borrow ideas from other players.</p><div class="kt" role="group" aria-label="Example loadouts"></div><a class="btn" href="community.html#loadouts">See what others use</a></div><div class="kv" id="kv" aria-live="polite"></div></article>
+      <article class="setup glass" id="kits"><div class="ks"><h3>Show off your setup</h3><p>Save the loadout you win with, for any game, and borrow ideas from other players.</p><div class="kt" role="group" aria-label="Example loadouts"></div><a class="btn" href="community#loadouts">See what others use</a></div><div class="kv" id="kv" aria-live="polite"></div></article>
       <article class="flow glass" id="steam"><div class="flowbox" id="flow" aria-hidden="true"><canvas></canvas><span class="fs"></span><span class="fg2"><img src="icon.svg" alt=""></span></div>
         <h3>Your Steam games belong here</h3><p>Connect once and every game and hour comes with you. Then score them, crown them and put them on your card.</p><button class="btn main" data-join="steam">Connect Steam</button><p class="soft">You log in on Steam’s own page, so we never see your password.</p></article>
     </div></section>
@@ -45,9 +45,9 @@
     <div class="yrs" id="yrs" role="group" aria-label="Year"></div>
     <div class="yp glass" id="yp"></div>
   </section>
-  <section class="wrap sec" id="soon" hidden><div class="head"><h2>Coming soon</h2><a class="btn main" href="games.html?show=soon">Everything on the way</a></div><div class="strip" tabindex="0" aria-label="Upcoming games"></div></section>
-  <section class="wrap sec" id="arenas"><h2>Choose your arena</h2><div class="grid" id="grid" style="margin-top:18px"></div><div class="morec"><a class="btn main" href="arenas.html">See all arenas</a></div></section>
-  <section class="wrap sec"><div class="qband glass"><div><h2>How well do you know your games?</h2><p>Ten questions on GTA VI, Elden Ring, Minecraft or any other game. Spoiler warning included.</p><a class="btn main" href="arenas.html#quiz">Take a quiz</a></div><div class="fan" id="fan" aria-hidden="true"></div></div></section>
+  <section class="wrap sec" id="soon" hidden><div class="head"><h2>Coming soon</h2><a class="btn main" href="games?show=soon">Everything on the way</a></div><div class="strip" tabindex="0" aria-label="Upcoming games"></div></section>
+  <section class="wrap sec" id="arenas"><h2>Choose your arena</h2><div class="grid" id="grid" style="margin-top:18px"></div><div class="morec"><a class="btn main" href="arenas">See all arenas</a></div></section>
+  <section class="wrap sec"><div class="qband glass"><div><h2>How well do you know your games?</h2><p>Ten questions on GTA VI, Elden Ring, Minecraft or any other game. Spoiler warning included.</p><a class="btn main" href="arenas#quiz">Take a quiz</a></div><div class="fan" id="fan" aria-hidden="true"></div></div></section>
 </main>
 <main id="play" hidden>
   <div class="hud"><h1 id="pq"></h1><p id="pr"></p><div class="seg" id="seg"></div></div>
@@ -57,24 +57,24 @@
 <main id="won" hidden></main>
 <dialog id="setup" aria-label="Arena" style="--dw:860px"></dialog>
 <div id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
-<script src="util.js?v=62"></script>
-<script src="config.js?v=62"></script>
-<script src="shell.js?v=62"></script>
-<script src="remind.js?v=62"></script>
-<script src="words.js?v=62"></script>
-<script src="account.js?v=62"></script>
-<script src="data.js?v=62"></script>
-<script src="keys.js?v=62"></script>
-<script src="covers.js?v=62"></script>
-<script src="photos.js?v=62"></script>
-<script src="pictures.js?v=62"></script>
-<script src="scenes.js?v=62"></script>
-<script src="arenas.js?v=62"></script>
-<script src="steam.js?v=62"></script>
-<script src="app.js?v=62"></script>
-<script src="you.js?v=62"></script>
-<script src="flow.js?v=62"></script>
-<script src="hero.js?v=62"></script>
-<script src="reveal.js?v=62"></script>
+<script src="util.js?v=63"></script>
+<script src="config.js?v=63"></script>
+<script src="shell.js?v=63"></script>
+<script src="remind.js?v=63"></script>
+<script src="words.js?v=63"></script>
+<script src="account.js?v=63"></script>
+<script src="data.js?v=63"></script>
+<script src="keys.js?v=63"></script>
+<script src="covers.js?v=63"></script>
+<script src="photos.js?v=63"></script>
+<script src="pictures.js?v=63"></script>
+<script src="scenes.js?v=63"></script>
+<script src="arenas.js?v=63"></script>
+<script src="steam.js?v=63"></script>
+<script src="app.js?v=63"></script>
+<script src="you.js?v=63"></script>
+<script src="flow.js?v=63"></script>
+<script src="hero.js?v=63"></script>
+<script src="reveal.js?v=63"></script>
 </body>
 </html>
