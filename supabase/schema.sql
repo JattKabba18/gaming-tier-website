@@ -383,3 +383,53 @@ drop trigger if exists cap on public.hours;
 create trigger cap before insert on public.hours for each row execute function public.cap_rows(2000);
 drop trigger if exists clean on public.tags;
 create trigger clean before insert or update of tags on public.tags for each row execute function public.keep_clean('tags');
+
+-- Profile pictures. Each person has a folder with their own id in the "avatars" bucket, and at most five files in it.
+alter table public.profiles add column if not exists avatar text not null default '';
+-- False until someone who came through Google or Discord has chosen a username.
+alter table public.profiles add column if not exists named boolean not null default true;
+alter table public.profiles drop constraint if exists profiles_avatar_own;
+alter table public.profiles add constraint profiles_avatar_own check (avatar = '' or (avatar ~ '^[0-9a-f-]{36}/[0-9a-z]{6,24}\.(webp|jpg)$' and left(avatar, 36) = id::text));
+grant update (avatar) on public.profiles to authenticated;
+create or replace function public.keep_clean() returns trigger language plpgsql security definer set search_path = '' as $$
+declare j jsonb := to_jsonb(new); c text; begin
+  if tg_table_name = 'profiles' then
+    if tg_op = 'UPDATE' then new.named := true; end if;
+    if tg_op = 'UPDATE' and new.username = old.username then return new; end if;
+    if public.rude_name(new.username) or (public.held_name(new.username) and not (tg_op = 'UPDATE' and lower(new.username) = lower(old.username))) then raise exception 'That username isn’t allowed. Pick another one.'; end if;
+    return new;
+  end if;
+  foreach c in array tg_argv loop
+    if public.rude_text(j ->> c) then raise exception 'Please take out the swear words or slurs, then save again.'; end if;
+  end loop;
+  return new;
+end $$;
+create or replace function public.new_player() returns trigger language plpgsql security definer set search_path = '' as $$
+declare asked text := new.raw_user_meta_data ->> 'username'; base text; pick text; i int := 0;
+begin
+  if coalesce(new.raw_app_meta_data ->> 'provider', 'email') <> 'email' then asked := null; end if;
+  base := left(regexp_replace(coalesce(asked, ''), '[^A-Za-z0-9_]', '', 'g'), 20);
+  if char_length(base) < 3 or public.rude_name(base) or public.held_name(base) then base := 'player'; end if;
+  pick := base;
+  while exists (select 1 from public.profiles p where lower(p.username) = lower(pick)) or pick = 'player' loop
+    i := i + 1; pick := left(base, 16) || floor(random() * 9000 + 1000)::int::text; exit when i > 50;
+  end loop;
+  insert into public.profiles (id, username, named) values (new.id, pick, pick is not distinct from asked);
+  return new;
+end $$;
+revoke all on function public.new_player(), public.keep_clean() from public, anon, authenticated;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('avatars', 'avatars', true, 307200, array['image/webp', 'image/jpeg'])
+  on conflict (id) do update set public = true, file_size_limit = 307200, allowed_mime_types = array['image/webp', 'image/jpeg'];
+create or replace function public.few_pictures() returns boolean language sql stable security definer set search_path = '' as $$
+  select count(*) < 5 from storage.objects where bucket_id = 'avatars' and name like (select auth.uid())::text || '/%'
+$$;
+revoke all on function public.few_pictures() from public, anon;
+grant execute on function public.few_pictures() to authenticated;
+drop policy if exists "avatars own add" on storage.objects;
+create policy "avatars own add" on storage.objects for insert to authenticated with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text and array_length(storage.foldername(name), 1) = 1 and public.few_pictures());
+drop policy if exists "avatars own see" on storage.objects;
+create policy "avatars own see" on storage.objects for select to authenticated using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+drop policy if exists "avatars own remove" on storage.objects;
+create policy "avatars own remove" on storage.objects for delete to authenticated using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+alter table public.reports drop constraint if exists reports_kind_check;
+alter table public.reports add constraint reports_kind_check check (kind in ('review', 'loadout', 'list', 'feedback', 'profile'));

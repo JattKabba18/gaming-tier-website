@@ -48,6 +48,7 @@ Links leave out `.html`: GitHub Pages opens `profile.html` when someone asks for
 
 ### Login and sign up pages
 `login.html` and `signup.html` hold the forms that `account.js` draws. Their moving background is in `backs.js`. `login.html` also takes people coming back from Google.
+- `welcome.html`: new Google and Discord players choose a username (and a picture) here
 
 ### Blocked words
 `words.js` checks while people type, and `supabase/schema.sql` checks again when it's saved. The lists are in ROT13. Change both together.

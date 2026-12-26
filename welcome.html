@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Choose your username | KaaTia</title>
+<meta name="description" content="Make a free KaaTia account to keep track of your games, build loadouts and write reviews.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1a2b33">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css?v=64">
+<link rel="stylesheet" href="pages.css?v=64">
+</head>
+<body data-page="welcome">
+<div class="authbg" id="authbg" aria-hidden="true"></div>
+<main class="auth"><div class="authc glass" id="auth"></div></main>
+<script src="util.js?v=64"></script>
+<script src="config.js?v=64"></script>
+<script src="shell.js?v=64"></script>
+<script src="words.js?v=64"></script>
+<script src="account.js?v=64"></script>
+<script src="backs.js?v=64"></script>
+<script>
+heroRun($('#authbg'), HERO.city);
+ACC.welcome($('#auth'));
+</script>
+</body>
+</html>

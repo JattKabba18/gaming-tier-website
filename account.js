@@ -17,8 +17,8 @@ let sb = null, asked = null, me = cloud ? null : {id: 'me', name: 'You', device:
 const must = async q => { const {data, error} = await q; if (error) throw new Error(/JWT|session/i.test(error.message) ? 'Your login has expired. Log in again.' : error.code === 'P0001' /* the database's own words, see schema.sql */ || /reached the limit/.test(error.message) ? error.message : /duplicate key.*profiles_name/.test(error.message) ? 'That username is taken.' : /Failed to fetch|NetworkError|Load failed/i.test(error.message) ? 'No connection. Try again in a moment.' : 'That didn’t work: ' + error.message); return data };
 async function who(s) {
   if (!s?.user) { me = null; return }
-  const p = await must(sb.from('profiles').select('username').eq('id', s.user.id).maybeSingle());
-  me = {id: s.user.id, name: p?.username || 'player', mail: (s.user.app_metadata?.providers || ['email']).includes('email')};
+  const p = await must(sb.from('profiles').select('username,avatar,named').eq('id', s.user.id).maybeSingle());
+  me = {id: s.user.id, name: p?.username || 'player', pic: p?.avatar || '', named: p?.named !== false, mail: (s.user.app_metadata?.providers || ['email']).includes('email')};
 }
 /* what someone made before signing in moves into their account */
 async function moveIn() {
@@ -40,15 +40,16 @@ const ready = (async () => {
   asked = fetch(C.supabaseUrl.replace(/\/$/, '') + '/auth/v1/settings', {headers: {apikey: C.supabaseKey}}).then(r => r.json()).then(s => { providers = {...s.external, confirm: !s.mailer_autoconfirm} }).catch(() => { providers = {email: true} });
   const {data} = await sb.auth.getSession(); await who(data.session).catch(() => {});
   sb.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_IN' && s?.user && s.user.id !== me?.id) setTimeout(async () => { await who(s).catch(() => {}); if (me) await moveIn(); tell() }, 0); if (ev === 'SIGNED_OUT' && me) { me = null; tell() } });
+  /* new here through Google or Discord: a username comes first, whatever page they land on */
+  if (me && !me.named && !/^(welcome|login|signup|terms|privacy)$/.test(document.body.dataset.page)) { A.leaving = true; location.replace('welcome?next=' + encodeURIComponent(location.pathname.split('/').pop().replace(/\.html$/, '') + (/[?&](g|u|list|steam)=/.test(location.search) ? location.search : '') + location.hash)); return }
   if (me) await moveIn();
-  if (me && !me.mail && /^player\d{4}$/.test(me.name)) { let seen; try { seen = sessionStorage.getItem('kaatia-name'); sessionStorage.setItem('kaatia-name', 1) } catch (e) {} if (!seen) setTimeout(() => A.pickName(), 300) }
   /* back from Google or Discord without finishing */
   { const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1)), no = q.get('error') || h.get('error'); if (no && !me) { ['error', 'error_code', 'error_description', 'sb'].forEach(k => q.delete(k)); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '')); later(no === 'access_denied' && !/expired/i.test(q + h) ? 'Login cancelled.' : 'That login didn’t work. Try again.') } }
   /* back from the link in a "forgot password" email */
   if (new URLSearchParams(location.search).get('reset')) { history.replaceState(null, '', location.pathname); if (me) setTimeout(() => A.newPassword(), 300); else later('That link has expired, or was opened in a different browser. Ask for a new one.') }
 })().catch(e => { console.error(e) });
 
-const withName = '*,profiles(username)', flat = L => L.map(({profiles, ...r}) => ({...r, by: profiles?.username || 'player'})), mineRow = r => ({...r, by: 'You', user_id: 'me'});
+const withName = '*,profiles(username,avatar)', flat = L => L.map(({profiles, ...r}) => ({...r, by: profiles?.username || 'player', pic: profiles?.avatar || ''})), mineRow = r => ({...r, by: 'You', user_id: 'me'});
 const byDate = L => L.sort((a, b) => a.updated < b.updated ? 1 : -1);
 const plain = e => /invalid login/i.test(e.message) ? 'That email and password don’t match.' : /not confirmed/i.test(e.message) ? 'Open the link in the email we sent you first.' : /already registered/i.test(e.message) ? 'That email already has an account. Log in instead.' : /not.authorized/i.test(e.message + e.code) ? 'New accounts by email aren’t open to everyone yet. Try again soon.' : /rate limit|security purposes/i.test(e.message) ? 'Too many emails were sent just now. Wait a little and try again.' : /different from the old/i.test(e.message) ? 'That’s already your password. Pick a new one.' : /weak|pwned/i.test(e.message + e.code) ? 'That password is too easy to guess. Pick another one.' : /reauthentication|recent/i.test(e.message) ? 'Log out, log in again, and then change your password.' : /Failed to fetch|NetworkError|Load failed/i.test(e.message) ? 'No connection. Try again in a moment.' : e.message;
 const EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.700 12c1-2 4.300-6 9.300-6s8.300 4 9.300 6c-1 2-4.300 6-9.300 6s-8.300-4-9.300-6Z"/><circle cx="12" cy="12" r="2.800"/></svg>';
@@ -77,7 +78,7 @@ const A = window.ACC = {
   /* the login and sign up pages come back to where you were: next is a page of this site, never another address */
   login(mode = 'in', swap) { const here = location.pathname.split('/').pop().replace(/\.html$/, ''), q = new URLSearchParams(location.search), keep = /[?&](g|u|list|steam)=/.test(location.search) ? location.search : ''; const next = /^(login|signup)$/.test(here) ? q.get('next') || '' : here + keep + location.hash; location[swap ? 'replace' : 'assign']((mode === 'up' ? 'signup' : 'login') + (next ? '?next=' + encodeURIComponent(next) : '')) },
   async authPage(d, up) {
-    const want = new URLSearchParams(location.search).get('next') || '', page = new URL(/^([a-z]+(\.html)?)?([?#][^\\]*)?$/.test(want) && !/^(login|signup)/.test(want) ? want || 'profile' : 'profile', location.href).href, go = () => location.replace(page);
+    const want = new URLSearchParams(location.search).get('next') || '', page = new URL(/^([a-z]+(\.html)?)?([?#][^\\]*)?$/.test(want) && !/^(login|signup)/.test(want) ? want || 'profile' : 'profile', location.href).href, go = () => location.replace(me && !me.named ? 'welcome?next=' + encodeURIComponent(page.slice(new URL('./', location.href).href.length)) : page);
     await ready; if (!cloud || me) return go(); if (!sb) { d.innerHTML = '<p>Accounts aren’t available right now. Try again in a moment.</p>'; return }
     await Promise.race([asked, new Promise(r => setTimeout(r, 1500))]); A.on(() => me && go());
     const P = [['google', 'Google'], ['discord', 'Discord'], ['twitch', 'Twitch']].filter(p => providers[p[0]]), mail = providers.email !== false;
@@ -133,12 +134,37 @@ const A = window.ACC = {
     for (let i = 0; i < 50 && me?.id !== data.user?.id; i++) await new Promise(r => setTimeout(r, 100));
     location.replace(to);
   },
-  /* Google and Discord don't give us a username, so a new player gets a stand-in like player4821 until they pick one */
-  pickName() {
-    const d = sheet('Choose your username', `<p class="soft">You’re logged in. This is the name people will see on your reviews and profile. You can change it later.</p><form style="display:grid;gap:14px" novalidate>${NAMEBOX('n')}<p class="err" role="alert"></p><button class="btn main">Save username</button></form>`, '440px'), f = $('form', d); watchName(f.n);
-    f.onsubmit = async e => { e.preventDefault(); const b = $('.btn.main', f); b.disabled = true; try { await A.rename(f.n.value.trim()); d.close(); toast('Welcome, ' + me.name + '!'); if (document.body.dataset.page === 'profile') location.reload() } catch (x) { $('.err', f).textContent = x.message; b.disabled = false } };
-    $('input', d).focus();
+  /* Google and Discord don't give us a username, so the welcome page asks a new player for one (and a picture, if they like) */
+  async welcome(d) {
+    const want = new URLSearchParams(location.search).get('next') || '', to = /^([a-z]+(\.html)?)?([?#][^\\]*)?$/.test(want) && !/^(login|signup|welcome)/.test(want) ? want || './' : './';
+    await ready; if (!me || me.named) return location.replace(me ? to : 'login');
+    d.innerHTML = `<h1>Choose your username</h1><p class="soft">You’re almost in. This is the name other players see on your profile and reviews. You can change it later.</p><div class="wpic"><span id="wp"></span><div><button type="button" class="btn small" id="wb">Add a picture</button><small class="soft">If you like. You can do this later too.</small></div></div><form style="display:grid;gap:14px" novalidate>${NAMEBOX('n')}<p class="err" role="alert"></p><button class="btn main">Continue</button></form><p>Wrong account? <button class="link" id="wo">Log out</button></p>`;
+    const f = $('form', d), face = () => { $('#wp').innerHTML = avatar(f.n.value.trim() || '?', me.pic); $('#wb').textContent = me.pic ? 'Change picture' : 'Add a picture' }; face(); watchName(f.n); f.n.addEventListener('input', () => { face(); $('.err', f).textContent = '' });
+    $('#wb').onclick = () => A.picture(face); $('#wo').onclick = () => A.askLogout();
+    f.onsubmit = async e => { e.preventDefault(); const b = $('.btn.main', f), er = $('.err', f); er.textContent = ''; b.disabled = true; try { await A.rename(f.n.value.trim()); location.replace(to) } catch (x) { er.textContent = x.message; b.disabled = false } };
+    f.n.focus();
   },
+  /* a profile picture: choose it, move and zoom it in a circle, and it is saved small and without the details a camera adds */
+  picture(done) {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
+    i.onchange = async () => {
+      const file = i.files[0]; if (!file) return; const im = new Image(), url = URL.createObjectURL(file);
+      try { if (file.size > 25e6) throw 0; im.src = url; await im.decode(); if (!im.naturalWidth) throw 0 } catch { URL.revokeObjectURL(url); return toast('That picture didn’t open. Try a JPG or PNG under 25 MB.') }
+      const N = 384, d = sheet('Your picture', `<canvas id="crop" width="${N}" height="${N}" tabindex="0" aria-label="Drag to move the picture"></canvas><label class="f">Zoom<input type="range" id="cz" min="1" max="4" step="0.01" value="1"></label><p class="soft" style="font-size:15px">Drag the picture to move it. Everyone can see it, so keep it friendly.</p><p class="err" role="alert"></p><div class="row"><button class="btn main" id="cs">Save picture</button><button class="btn" data-close>Cancel</button></div>`, '400px'), c = $('#crop', d), g = c.getContext('2d'), k0 = N / Math.min(im.naturalWidth, im.naturalHeight); let z = 1, x = 0, y = 0, at = null;
+      const paint = () => { const w = im.naturalWidth * k0 * z, h = im.naturalHeight * k0 * z; x = Math.max(-(w - N) / 2, Math.min((w - N) / 2, x)); y = Math.max(-(h - N) / 2, Math.min((h - N) / 2, y)); g.fillStyle = '#2a3444'; g.fillRect(0, 0, N, N); g.imageSmoothingQuality = 'high'; g.drawImage(im, (N - w) / 2 + x, (N - h) / 2 + y, w, h) }; paint();
+      $('#cz', d).oninput = e => { const n = +e.target.value; x *= n / z; y *= n / z; z = n; paint() };
+      c.onpointerdown = e => { at = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId) }; c.onpointerup = c.onpointercancel = () => { at = null }; c.onpointermove = e => { if (!at) return; const k = N / c.clientWidth; x += (e.clientX - at[0]) * k; y += (e.clientY - at[1]) * k; at = [e.clientX, e.clientY]; paint() };
+      c.onwheel = e => { e.preventDefault(); const s = $('#cz', d); s.value = z - e.deltaY / 400; s.oninput({target: s}) }; c.onkeydown = e => { const m = {ArrowLeft: [-9, 0], ArrowRight: [9, 0], ArrowUp: [0, -9], ArrowDown: [0, 9]}[e.key]; if (m) { e.preventDefault(); x += m[0]; y += m[1]; paint() } };
+      d.addEventListener('close', () => URL.revokeObjectURL(url), {once: true});
+      $('#cs', d).onclick = async e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Saving'; try { const as = (t, q) => new Promise(r => c.toBlob(r, t, q)); let f = await as('image/webp', .86); if (f?.type !== 'image/webp') f = await as('image/jpeg', .88); await A.savePicture(f); d.close(); toast('Picture saved.'); done?.() } catch (x) { $('.err', d).textContent = x.message; b.disabled = false; b.textContent = 'Save picture' } };
+    };
+    i.click();
+  },
+  async savePicture(file) {
+    const old = me.pic, path = `${me.id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}.${file.type === 'image/webp' ? 'webp' : 'jpg'}`, {error} = await sb.storage.from('avatars').upload(path, file, {contentType: file.type, cacheControl: '31536000'}); if (error) throw new Error('The picture wasn’t saved. Try again in a moment.');
+    await must(sb.from('profiles').update({avatar: path}).eq('id', me.id)); me.pic = path; if (old) await sb.storage.from('avatars').remove([old]).catch(() => {}); tell();
+  },
+  async dropPicture() { const old = me.pic; await must(sb.from('profiles').update({avatar: ''}).eq('id', me.id)); me.pic = ''; if (old) await sb.storage.from('avatars').remove([old]).catch(() => {}); tell() },
   /* asks first, then goes to the front page */
   leaving: false,
   askLogout() {
@@ -152,9 +178,9 @@ const A = window.ACC = {
     f.onsubmit = async e => { e.preventDefault(); const b = $('.btn.main', f); b.disabled = true; try { await A.rename(f.n.value.trim()); d.close(); toast('Username saved.') } catch (x) { $('.err', f).textContent = x.message; b.disabled = false } };
     f.n.select();
   },
-  async rename(n) { await nameOk(n); await must(sb.from('profiles').update({username: n}).eq('id', me.id)); me.name = n; tell() },
-  async erase(name) { if (cloud) { await must(sb.rpc('delete_me', {name})); await sb.auth.signOut({scope: 'local'}).catch(() => {}); me = null } else { D = blank(); keep() } tell() },
-  async profile(name) { await ready; if (!cloud || !sb) return null; return await must(sb.from('profiles').select('id,username,created').ilike('username', name.replace(/[\\%_]/g, '\\$&')).maybeSingle()) },
+  async rename(n) { await nameOk(n); await must(sb.from('profiles').update({username: n}).eq('id', me.id)); me.name = n; me.named = true; tell() },
+  async erase(name) { if (cloud) { if (name.toLowerCase() === me.name.toLowerCase()) { const {data} = await sb.storage.from('avatars').list(me.id).catch(() => ({})); if (data?.length) await sb.storage.from('avatars').remove(data.map(f => me.id + '/' + f.name)).catch(() => {}) } await must(sb.rpc('delete_me', {name})); await sb.auth.signOut({scope: 'local'}).catch(() => {}); me = null } else { D = blank(); keep() } tell() },
+  async profile(name) { await ready; if (!cloud || !sb) return null; return await must(sb.from('profiles').select('id,username,created,avatar').ilike('username', name.replace(/[\\%_]/g, '\\$&')).maybeSingle()) },
 
   /* reviews: {game, user} narrows them down */
   async reviews({game, user, limit = 60} = {}) { await ready; if (!sb) return byDate(Object.values(D.reviews).filter(r => !game || r.game === game).map(mineRow)); let q = sb.from('reviews').select(withName).order('updated', {ascending: false}).limit(limit); if (game) q = q.eq('game', game); if (user) q = q.eq('user_id', user); return flat(await must(q)) },
@@ -207,7 +233,7 @@ const A = window.ACC = {
   async crown(map) { await ready; if (!sb || !me || !Object.keys(map).length) return; await must(sb.from('champions').upsert(Object.entries(map).map(([arena, pick]) => ({user_id: me.id, arena, pick, updated: now()})), {onConflict: 'user_id,arena'})) },
   async counts() { await ready; if (!sb) return null; const c = {}; for (const r of await must(sb.from('arena_counts').select('*').limit(5000))) (c[r.arena] ??= {})[r.pick] = r.votes; return c }
 };
-const avatar = window.avatar = n => `<span class="av" style="--c:${['#93c4b8', '#e39b80', '#ecca8a', '#b99bc0', '#a5bfd6', '#d3a3a3'][shard(n, 6)]}" aria-hidden="true">${esc(n[0] || '?')}</span>`;
-const draw = () => { const w = $('#who'); if (!w) return; w.innerHTML = !cloud ? `<a class="me" href="profile">${avatar('You')}<span>My space</span></a>` : me ? `<a class="me" href="profile" aria-label="My profile">${avatar(me.name)}<span>${esc(me.name)}</span></a>` : '<a class="lin" id="login" href="login">Login</a><a class="sup" id="signup" href="signup">Sign up</a>'; for (const [i, m] of [['#login', 'in'], ['#signup', 'up']]) { const b = $(i); if (b) b.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); A.login(m) } } };
+const avatar = window.avatar = (n, pic) => `<span class="av" style="--c:${['#93c4b8', '#e39b80', '#ecca8a', '#b99bc0', '#a5bfd6', '#d3a3a3'][shard(n, 6)]}" aria-hidden="true">${esc(n[0] || '?')}${pic && cloud ? `<img src="${esc(C.supabaseUrl.replace(/\/$/, '') + '/storage/v1/object/public/avatars/' + pic)}" alt="" onerror="this.remove()">` : ''}</span>`;
+const draw = () => { const w = $('#who'); if (!w) return; w.innerHTML = !cloud ? `<a class="me" href="profile">${avatar('You')}<span>My space</span></a>` : me ? `<a class="me" href="profile" aria-label="My profile">${avatar(me.named ? me.name : '?', me.pic)}<span>${me.named ? esc(me.name) : 'New player'}</span></a>` : '<a class="lin" id="login" href="login">Login</a><a class="sup" id="signup" href="signup">Sign up</a>'; for (const [i, m] of [['#login', 'in'], ['#signup', 'up']]) { const b = $(i); if (b) b.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); A.login(m) } } };
 A.on(draw); if (!cloud) draw(); ready.then(draw);
 }

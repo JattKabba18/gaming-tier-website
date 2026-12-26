@@ -1,7 +1,7 @@
 /* Reviews, lists and loadouts: how they look, and the boxes for writing them. Used by game, profile and community pages. */
 {
 const day = d => new Date(d).toLocaleDateString(undefined, {year: 'numeric', month: 'short', day: 'numeric'}), own = r => ACC.user && r.user_id === ACC.user.id;
-const person = r => `<div class="who">${avatar(r.by)}<span>${ACC.cloud ? `<a href="profile?u=${encodeURIComponent(r.by)}">${esc(r.by)}</a>` : '<b>You</b>'}<small>${day(r.updated)}</small></span>`;
+const person = r => `<div class="who">${avatar(r.by, r.pic)}<span>${ACC.cloud ? `<a href="profile?u=${encodeURIComponent(r.by)}">${esc(r.by)}</a>` : '<b>You</b>'}<small>${day(r.updated)}</small></span>`;
 const on = (r, show) => show ? `<a class="on" href="${gameUrl(r.game)}">${r.cover ? `<img src="${igdb(r.cover, 'cover_small_2x')}" alt="" loading="lazy">` : ''}<span>${esc(r.name)}</span></a>` : '';
 const acts = (kind, r) => own(r) ? `<div class="acts"><button data-edit="${kind}" data-id="${r.id}">Edit</button><button data-drop="${kind}" data-id="${r.id}">Delete</button></div>` : ACC.cloud ? `<div class="acts"><button data-report="${kind}" data-id="${r.id}">Report</button></div>` : '';
 const S = window.SOCIAL = {
