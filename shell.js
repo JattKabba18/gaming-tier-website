@@ -12,7 +12,7 @@ const here = document.body.dataset.page, cur = p => here === p ? ' aria-current=
 const top = document.createElement('div'); top.innerHTML = `<div class="back" aria-hidden="true"><i></i></div>
 <header class="top"><div class="wrap"><div class="bar glass">
   <a class="brand" href="./" aria-label="KaaTia home">${LOGO}</a>
-  <nav class="nav" id="nav" aria-label="Main">
+  <nav class="nav" id="nav" aria-label="Main"><section class="navwho" id="navwho" hidden></section>
     <a href="games">All games</a>
     <div><button aria-expanded="false" data-menu>Browse ${ICON.down}</button><div class="menu two2" hidden>
       <div><section><strong>Sorted by</strong><a href="games?sort=rating">Top rated</a><a href="games?sort=new">New releases</a><a href="games?show=soon">Coming soon</a><a href="games?sort=old">Classics first</a></section>
