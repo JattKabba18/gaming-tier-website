@@ -15,7 +15,7 @@ const top = document.createElement('div'); top.innerHTML = `<div class="back" ar
   <nav class="nav" id="nav" aria-label="Main"><section class="navwho" id="navwho" hidden></section>
     <a href="games">All games</a>
     <div><button aria-expanded="false" data-menu>Browse ${ICON.down}</button><div class="menu two2" hidden>
-      <div><section><strong>Sorted by</strong><a href="games?sort=rating">Top rated</a><a href="games?sort=new">New releases</a><a href="games?show=soon">Coming soon</a><a href="games?sort=old">Classics first</a></section>
+      <div><section><strong>Sorted by</strong><a href="games?sort=rating">Top rated</a><a href="games?sort=new&show=new">New releases</a><a href="games?show=soon">Coming soon</a><a href="games?sort=old">Classics first</a></section>
       <section><strong>Platforms</strong>${[['PC', 'PC'], ['PS5', 'PlayStation 5'], ['Xbox Series X|S', 'Xbox Series X|S'], ['Switch 2', 'Switch 2']].map(([v, n]) => `<a href="games?platform=${encodeURIComponent(v)}">${n}</a>`).join('')}</section></div>
       <section><strong>Genres</strong>${['Shooter', 'Role-playing', 'Adventure', 'Racing', 'Fighting', 'Sport', 'Platform', 'Strategy', 'Indie', 'Simulator'].map(g => `<a href="games?genre=${encodeURIComponent(g)}">${g === 'Sport' ? 'Sports' : g === 'Platform' ? 'Platformers' : g}</a>`).join('')}</section></div></div>
     <div><button aria-expanded="false" data-menu>Arenas ${ICON.down}</button><div class="menu" hidden>
@@ -36,7 +36,7 @@ document.body.prepend(...top.childNodes);
 { const h = document.querySelector('header.top'), f = () => h.classList.toggle('down', scrollY > 12); f(); addEventListener('scroll', f, {passive: true}) }
 const foot = document.createElement('footer'), COLS = {
   Explore: [['All games', 'games'], ['Arenas', 'arenas'], ['Game quiz', 'arenas#quiz'], ['News and esports', 'news'], ['Community', 'community'], ['My space', 'profile']],
-  Discover: [['Top rated', 'games?sort=rating'], ['New releases', 'games?sort=new'], ['Coming soon', 'games?show=soon'], ['Game of the year', 'arenas#years'], ['World events', 'news#events']],
+  Discover: [['Top rated', 'games?sort=rating'], ['New releases', 'games?sort=new&show=new'], ['Coming soon', 'games?show=soon'], ['Game of the year', 'arenas#years'], ['World events', 'news#events']],
   'Get in touch': [...(window.CONFIG?.contact ? [['Email support', 'mailto:' + CONFIG.contact]] : []), ['Feedback', 'feedback'], ['Changelog', 'changelog'], ['Discord']],
   Legal: [['Terms and conditions', 'terms'], ['Privacy policy', 'privacy'], ['Copyright and credits', 'credits'], ['Cookie settings']]}; /* no address yet = shown as coming soon */
 foot.innerHTML = `<div class="wrap"><div class="foot"><div class="fabout"><a class="brand" href="./" aria-label="KaaTia home">${LOGO}</a><p>Crown the greatest games, two at a time. Keep track of what you play, and find what to play next.</p></div>${Object.entries(COLS).map(([t, L]) => `<nav aria-label="${t}"><h2>${t}</h2>${L.map(([n, u]) => u ? `<a href="${u}">${n}</a>` : `<span>${n} <i>Soon</i></span>`).join('')}</nav>`).join('')}</div><div class="fend"><span>© 2026 KaaTia</span><button id="totop">Back to top</button></div></div>`;
@@ -76,6 +76,8 @@ window.land = id => {
 /* the library, fetched once and only when something needs it */
 let libP; window.library = () => libP ??= fetch('data/library.json').then(r => { if (!r.ok) throw 0; return r.json() }).then(d => {
   d.games = d.games.map(([s, n, t, c, r, v, g, p, th, h]) => ({s, n, t, c, r, v, g, p, th, h, y: t ? new Date(t * 1000).getUTCFullYear() : 0, k: slug(n).replace(/-/g, ' ')})); d.by = new Map(d.games.map(g => [g.s, g])); return d }).catch(e => { libP = null; throw new Error('The game library didn’t load. Check your connection and reload the page.') });
+/* new releases: out already, and no longer ago than this many months */
+window.isNew = (g, months) => { const d = new Date; d.setMonth(d.getMonth() - months); return g.t > 0 && g.t <= Date.now() / 1000 && g.t >= d / 1000 };
 window.findGames = (d, q, n = 8) => matchGames(d, q).slice(0, n).map(x => x[0]);
 window.hitRow = (g, tag = 'a') => `<${tag} class="hit" ${tag === 'a' ? `href="${gameUrl(g.s)}"` : `type="button" data-pick-game="${g.s}"`}><img src="${igdb(g.c, 'cover_small')}" alt="" loading="lazy"><span><b>${esc(g.n)}</b><small>${g.y || 'No date yet'}</small></span></${tag}>`;
 /* the search box is an icon until it is needed: a mouse opens it by pointing, a tap or the keyboard by pressing */
