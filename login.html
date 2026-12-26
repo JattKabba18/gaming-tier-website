@@ -10,18 +10,18 @@
 <script>/* back from Google: read what it sent, and take it out of the address */
 { const x = location.hash.slice(1) || location.search.slice(1); if (/(^|&)(id_token|state)=/.test(x)) { window.BACK = x; history.replaceState(null, '', location.pathname) } }</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="site.css?v=61">
-<link rel="stylesheet" href="pages.css?v=61">
+<link rel="stylesheet" href="site.css?v=62">
+<link rel="stylesheet" href="pages.css?v=62">
 </head>
 <body data-page="login">
 <div class="authbg" id="authbg" aria-hidden="true"></div>
 <main class="auth"><div class="authc glass" id="auth"></div></main>
-<script src="util.js?v=61"></script>
-<script src="config.js?v=61"></script>
-<script src="shell.js?v=61"></script>
-<script src="words.js?v=61"></script>
-<script src="account.js?v=61"></script>
-<script src="backs.js?v=61"></script>
+<script src="util.js?v=62"></script>
+<script src="config.js?v=62"></script>
+<script src="shell.js?v=62"></script>
+<script src="words.js?v=62"></script>
+<script src="account.js?v=62"></script>
+<script src="backs.js?v=62"></script>
 <script>
 heroRun($('#authbg'), HERO.city);
 if (window.BACK) { $('#auth').innerHTML = '<p role="status">Logging you in. This only takes a second.</p>'; ACC.googleFinish(window.BACK); delete window.BACK } else ACC.authPage($('#auth'), false);
